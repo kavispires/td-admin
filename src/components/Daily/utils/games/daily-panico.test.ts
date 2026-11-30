@@ -186,6 +186,37 @@ describe('Pânico sequence encoding', () => {
 });
 
 describe('Pânico generation and history', () => {
+  it('does not consume history or mutate inputs for an empty batch', () => {
+    const original = structuredClone(history);
+    const result = buildDailyPanicoGames(0, history);
+    expect(result.entries).toEqual({});
+    expect(result.errors).toEqual([]);
+    expect(result.historyUpdate).toEqual({
+      latestDate: history.latestDate,
+      latestNumber: history.latestNumber,
+      used: [],
+      updateType: 'add',
+    });
+    expect(history).toEqual(original);
+  });
+
+  it('preserves numbering across year boundaries without mutating saved hashes', () => {
+    vi.mocked(shuffle).mockImplementation(lodash.toArray);
+    const previous = { ...history, latestDate: '2026-12-30', used: ['historical-hash'] };
+    const original = structuredClone(previous);
+    const result = buildDailyPanicoGames(2, previous);
+    expect(result.errors).toEqual([]);
+    expect(Object.keys(result.entries)).toEqual(['2026-12-31', '2027-01-01']);
+    expect(Object.values(result.entries).map((entry) => [entry.id, entry.number, entry.type])).toEqual([
+      ['2026-12-31', 11, 'panico'],
+      ['2027-01-01', 12, 'panico'],
+    ]);
+    expectValidSequence(result.entries['2026-12-31'].buttons, 15);
+    expectValidSequence(result.entries['2027-01-01'].buttons, 10);
+    expect(result.historyUpdate).toMatchObject({ latestDate: '2027-01-01', latestNumber: 12 });
+    expect(previous).toEqual(original);
+  });
+
   it('generates complete batches with sequential dates, numbers, and valid dependencies', () => {
     const result = buildDailyPanicoGames(3, history);
 
