@@ -87,7 +87,7 @@ function resource<T>(data: Dictionary<T>): UseResourceFirestoreDataReturnType<T>
   };
 }
 
-function setup(search = '') {
+function setup(search = '', description = 'A careful investigator') {
   const first: SuspectCardData = {
     id: 'us-001',
     name: { en: 'Alice', pt: 'Alice' },
@@ -110,7 +110,7 @@ function setup(search = '') {
   const extended: SuspectExtendedInfoData = {
     id: first.id,
     prompt: 'A detective in a coat',
-    description: 'A careful investigator',
+    description,
     animal: 'fox',
     occupation: 'detective',
     mbti: 'INTJ',
@@ -165,6 +165,27 @@ it('keeps feature and tag quick editing together, ignoring legacy extended highl
   expect(suspectsExtendedInfoQuery.data).toEqual(originalExtended);
   expect(suspectsQuery.save).not.toHaveBeenCalled();
   expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
+});
+
+it('indicates missing descriptions and respects the missing-data warnings display setting', async () => {
+  const { user, suspectsQuery, suspectsExtendedInfoQuery } = setup();
+  expect(screen.queryByRole('img', { name: 'Missing description for us-001' })).toBeNull();
+  const indicator = screen.getByRole('img', { name: 'Missing description for us-002' });
+  await user.hover(indicator);
+  expect(await screen.findByRole('tooltip', { name: 'Missing description' })).toBeTruthy();
+  await user.unhover(indicator);
+  await user.click(screen.getByRole('button', { name: 'Display fields' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Missing-data warnings' }));
+  expect(screen.queryByRole('img', { name: /Missing description for/ })).toBeNull();
+  expect(suspectsQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsQuery.save).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
+});
+
+it.each(['', ' \t '])('indicates a blank description (%j)', (description) => {
+  setup('', description);
+  expect(screen.getByRole('img', { name: 'Missing description for us-001' })).toBeTruthy();
 });
 
 it('retains the tag draft across collapsing quick edit and only applies it explicitly', async () => {
