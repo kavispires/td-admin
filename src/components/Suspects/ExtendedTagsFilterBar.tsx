@@ -51,38 +51,44 @@ export function ExtendedTagsFilterBar({ suspectsExtendedInfo }: ExtendedTagsFilt
 
   return (
     <Flex
-      align="center"
-      className="my-2"
+      className="suspects-listing__highlight"
       gap={8}
+      vertical
     >
-      <Typography.Text>Tag Highlight:</Typography.Text>{' '}
-      <Select
-        allowClear
-        maxCount={1}
-        mode="tags"
-        onChange={(value) => setDraftActiveTag(value.at(-1))}
-        options={tagsOptions}
-        placeholder="Select or type a tag"
-        size="small"
-        style={{ width: 275 }}
-        value={draftActiveTag ? [draftActiveTag] : []}
-      />
-      <Button
-        disabled={!hasDraftChanges}
-        onClick={applyActiveTag}
-        size="small"
-        type="primary"
+      <Typography.Text strong>Tag Highlight</Typography.Text>
+      <Flex
+        gap={8}
+        wrap
       >
-        Apply
-      </Button>
-      {!!normalizedAppliedActiveTag && (
-        <Button
-          onClick={() => setDraftActiveTag(undefined)}
+        <Select
+          allowClear
+          aria-label="Tag Highlight"
+          maxCount={1}
+          mode="tags"
+          onChange={(value) => setDraftActiveTag(value.at(-1))}
+          options={tagsOptions}
+          placeholder="Select or type a tag"
           size="small"
+          style={{ flex: '1 1 160px', minWidth: 0 }}
+          value={draftActiveTag ? [draftActiveTag] : []}
+        />
+        <Button
+          disabled={!hasDraftChanges}
+          onClick={applyActiveTag}
+          size="small"
+          type="primary"
         >
-          Clear
+          Apply
         </Button>
-      )}
+        {!!normalizedAppliedActiveTag && (
+          <Button
+            onClick={() => setDraftActiveTag(undefined)}
+            size="small"
+          >
+            Clear
+          </Button>
+        )}
+      </Flex>
     </Flex>
   );
 }
@@ -115,10 +121,13 @@ export function ActiveExtendedTagSwitch({
 
   return (
     <Flex
-      className={clsx('mt-2 mb-4', { 'missing-value': !hasTag })}
+      align="center"
+      className={clsx('suspects-listing__toggle', { 'missing-value': !hasTag })}
       gap={8}
+      wrap
     >
       <Switch
+        aria-label={`Tag ${activeTag} for ${entry.id}`}
         checked={hasTag}
         checkedChildren={'✓'}
         onChange={(checked) => updateExtendedSuspectInfo(entry.id, activeTag, checked)}

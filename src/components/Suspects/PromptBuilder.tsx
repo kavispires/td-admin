@@ -41,14 +41,17 @@ export function PromptBuilder() {
   return (
     <Flex
       align="center"
+      className="suspects-listing__prompt"
       gap={8}
+      wrap
     >
       <Typography.Text>Custom Prompt:</Typography.Text>
       <Input
+        aria-label="Custom Prompt"
         disabled={queryParams.has('prompt')}
         onChange={handleChange}
         placeholder="AI Prompt"
-        style={{ width: 320 }}
+        style={{ width: 320, maxWidth: '100%' }}
         value={prompt}
       />
       <Switch
@@ -110,6 +113,7 @@ export function PromptButton({ suspect, extendedInfo }: PromptButtonProps) {
 
   return (
     <Button
+      aria-label={`Copy image prompt for ${suspect.id}`}
       onClick={handleClick}
       size="small"
     >
