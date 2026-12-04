@@ -20,21 +20,12 @@ export function DescriptionPromptButton({ suspect, extendedInfo }: DescriptionPr
 
     prompt += `Here is some info about the character: ${extendedInfo?.prompt}`;
 
-    if (extendedInfo.economicClass) {
-      prompt += `(${extendedInfo.economicClass} class)`;
-    }
-    if (extendedInfo.educationLevel) {
-      prompt += `(${extendedInfo.educationLevel} education)`;
-    }
-    if (extendedInfo.sexualOrientation) {
-      prompt += `(${extendedInfo.sexualOrientation})`;
-    }
-
     copyToClipboard(prompt);
   };
 
   return (
     <Button
+      aria-label="Copy description prompt"
       onClick={handleClick}
       size="small"
     >

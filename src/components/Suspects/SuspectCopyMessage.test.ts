@@ -23,10 +23,7 @@ const extended: SuspectExtendedInfoData = {
   mbti: 'INTJ',
   zodiacSign: 'aries',
   alignment: 'lawful-good',
-  sexualOrientation: 'straight',
   ethnicity: '',
-  economicClass: 'middle',
-  educationLevel: 'college',
   tags: ['clever', 'observant'],
 };
 
@@ -54,6 +51,22 @@ it('distinguishes missing values from false values and reports unknown placehold
     text: '|||false|<constructor>|<constructor>',
     missingFields: ['animal', 'features'],
     unknownFields: ['constructor'],
+  });
+});
+
+it('rejects deprecated extended-info placeholders even if legacy values are present', () => {
+  const template = '<sexualOrientation>|<economicClass>|<educationLevel>';
+  expect(
+    formatSuspectCopyMessage(template, suspect, {
+      ...extended,
+      sexualOrientation: 'legacy-orientation',
+      economicClass: 'legacy-class',
+      educationLevel: 'legacy-education',
+    }),
+  ).toEqual({
+    text: template,
+    missingFields: [],
+    unknownFields: ['sexualOrientation', 'economicClass', 'educationLevel'],
   });
 });
 

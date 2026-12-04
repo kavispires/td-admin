@@ -85,8 +85,6 @@ export function SuspectsStats({
       mbti: getRadarStats(mergedData, 'mbti'),
       mbtiPairs: getMBTIPairs(mergedData),
       zodiac: getZodiacStats(mergedData),
-      econEdu: getEconomicEducationStats(mergedData),
-      orientation: getDistribution(mergedData, 'sexualOrientation'),
       alignment: getDistribution(mergedData, 'alignment'),
       race: getDistribution(mergedData, 'race'),
       age: getDistribution(mergedData, 'age').sort((a, b) =>
@@ -281,41 +279,9 @@ export function SuspectsStats({
         gutter={[24, 24]}
         style={{ marginTop: 24 }}
       >
-        {/* Sexual Orientation */}
-        <Col
-          lg={8}
-          xs={24}
-        >
-          <Card
-            style={cardStyle}
-            title="Sexual Orientation"
-            variant="borderless"
-          >
-            <ResponsiveContainer
-              height={250}
-              width="100%"
-            >
-              <PieChart>
-                <Pie
-                  cx="50%"
-                  cy="50%"
-                  data={addColorsToData(charts.orientation)}
-                  dataKey="value"
-                  innerRadius={50}
-                  outerRadius={70}
-                />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Legend
-                  height={36}
-                  verticalAlign="bottom"
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </Card>
-        </Col>
         {/* Name Initials */}
         <Col
-          lg={16}
+          lg={24}
           xs={24}
         >
           <Card
@@ -643,55 +609,9 @@ export function SuspectsStats({
         gutter={[24, 24]}
         style={{ marginTop: 24 }}
       >
-        {/* Socio-Economic Stacked Bar */}
-        <Col
-          lg={8}
-          xs={24}
-        >
-          <Card
-            style={cardStyle}
-            title="Education by Class"
-            variant="borderless"
-          >
-            <ResponsiveContainer
-              height={300}
-              width="100%"
-            >
-              <BarChart data={charts.econEdu}>
-                <CartesianGrid
-                  stroke="#303030"
-                  strokeDasharray="3 3"
-                />
-                <XAxis
-                  dataKey="name"
-                  stroke="#888"
-                />
-                <YAxis stroke="#888" />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Legend />
-                <Bar
-                  dataKey="Basic"
-                  fill="#2a7aa8"
-                  stackId="a"
-                />
-                <Bar
-                  dataKey="High"
-                  fill="#4dbd9c"
-                  stackId="a"
-                />
-                <Bar
-                  dataKey="College"
-                  fill="#e3a024"
-                  stackId="a"
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>
-        </Col>
-
         {/* Personality Tags Bar */}
         <Col
-          lg={8}
+          lg={12}
           xs={24}
         >
           <Card
@@ -742,7 +662,7 @@ export function SuspectsStats({
 
         {/* Decks */}
         <Col
-          lg={8}
+          lg={12}
           xs={24}
         >
           <Card
@@ -900,26 +820,6 @@ export const getZodiacStats = (data: MergedSuspect[]) => {
     A: counts[sign] || 0,
     fullMark: max,
   }));
-};
-
-// 5. Socio-Economic vs Education
-export const getEconomicEducationStats = (data: MergedSuspect[]) => {
-  const grouped = _.groupBy(data, 'economicClass');
-  return Object.keys(grouped)
-    .map((econClass) => {
-      if (!econClass || econClass === 'undefined' || econClass === 'null') return null;
-      const peopleInClass = grouped[econClass];
-      const eduCounts = _.countBy(peopleInClass, 'educationLevel');
-
-      return {
-        name: _.capitalize(econClass),
-        Basic: eduCounts['basic'] || 0,
-        College: eduCounts['college'] || 0,
-        High: eduCounts['high'] || 0,
-        amt: peopleInClass.length,
-      };
-    })
-    .filter(Boolean);
 };
 
 // 6. MBTI Pairs Analysis

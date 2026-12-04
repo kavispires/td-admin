@@ -32,17 +32,7 @@ export function AddDataModal({ suspect, suspectExtendedInfo, addSuspectExtendedI
     try {
       const parsed = JSON.parse(value);
       // Check if parse values has any keys not in SuspectExtendedInfoData
-      const allowedKeys = [
-        'prompt',
-        'description',
-        'animal',
-        'occupation',
-        'sexualOrientation',
-        'ethnicity',
-        'economicClass',
-        'educationLevel',
-        'tags',
-      ];
+      const allowedKeys = ['prompt', 'description', 'animal', 'occupation', 'ethnicity', 'tags'];
       const hasInvalidKeys = Object.keys(parsed).some((key) => !allowedKeys.includes(key));
       if (hasInvalidKeys) {
         throw new Error(

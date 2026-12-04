@@ -116,10 +116,7 @@ function setup(search = '', description = 'A careful investigator') {
     mbti: 'INTJ',
     zodiacSign: 'aries',
     alignment: 'lawful-good',
-    sexualOrientation: 'straight',
     ethnicity: '',
-    economicClass: 'middle',
-    educationLevel: 'college',
     tags: ['clever'],
   };
   const props: ComponentProps<typeof SuspectsListing> = {
@@ -140,7 +137,7 @@ function setup(search = '', description = 'A careful investigator') {
 
 it('keeps feature and tag quick editing together, ignoring legacy extended highlights without changing data', async () => {
   const { first, extended, suspectsQuery, suspectsExtendedInfoQuery, user } = setup(
-    '?activeFeature=glasses&activeTag=clever&activeExtendedInfo=economicClass.upper',
+    '?activeFeature=glasses&activeTag=clever&activeExtendedInfo=animal.fox',
   );
   const originalCore = structuredClone(suspectsQuery.data);
   const originalExtended = structuredClone(suspectsExtendedInfoQuery.data);
@@ -148,7 +145,7 @@ it('keeps feature and tag quick editing together, ignoring legacy extended highl
   expect(screen.getByRole('combobox', { name: 'Feature Highlight' })).toBeTruthy();
   expect(screen.getByRole('combobox', { name: 'Tag Highlight' })).toBeTruthy();
   expect(screen.queryByText(/Extended Info Highlight/)).toBeNull();
-  expect(screen.queryByText('economicClass.upper:')).toBeNull();
+  expect(screen.queryByText('animal.fox:')).toBeNull();
   expect(screen.getByText('2 total suspects')).toBeTruthy();
 
   await user.click(screen.getByRole('switch', { name: 'glasses for us-001' }));

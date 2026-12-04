@@ -10,8 +10,8 @@ import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { sortJsonKeys } from '@utils/json';
 import { Divider, Flex, Form } from 'antd';
 import { cloneDeep, merge } from 'lodash';
-import { createSuspectExtendedInfo } from './createSuspectExtendedInfo';
 import { NewSuspectFlow } from './NewSuspectFlow';
+import { prepareExtendedInfoFileForDownload } from './prepareExtendedInfoFileForDownload';
 import { SuspectsStyleVariantSelector } from './SuspectsStyleVariantSelector';
 
 const DEPRECATED_VERSIONS = [
@@ -213,44 +213,5 @@ function prepareSuspectFileForDownload(data: Dictionary<SuspectCardData>) {
     'persona',
     'features',
     'gbExclusive',
-  ]);
-}
-
-export function prepareExtendedInfoFileForDownload(
-  data: Dictionary<SuspectExtendedInfoData>,
-  suspectsData?: Dictionary<SuspectCardData>,
-) {
-  // Change profession to occupation
-  // Change personalityTraits to traits
-  // for (const key in data) {
-  //   const info = data[key];
-  // if ((info as any).profession !== undefined) {
-  //   info.occupation = (info as any).profession;
-  //   delete (info as any).profession;
-  //   info.traits = (info as any).personalityTraits;
-  //   delete (info as any).personalityTraits;
-  // }
-  // }
-
-  // If there is not extendedInfo for a suspect, add an empty one
-  if (suspectsData) {
-    for (const suspectId in suspectsData) {
-      if (data[suspectId] === undefined && suspectsData[suspectId].deck === 'adult') {
-        data[suspectId] = createSuspectExtendedInfo(suspectId);
-      }
-    }
-  }
-
-  return sortJsonKeys(data, [
-    'id',
-    'prompt',
-    'description',
-    'animal',
-    'occupation',
-    'sexualOrientation',
-    'ethnicity',
-    'economicClass',
-    'educationLevel',
-    'tags',
   ]);
 }

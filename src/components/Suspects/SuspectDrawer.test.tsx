@@ -7,11 +7,12 @@ import { App, ConfigProvider } from 'antd';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { createSuspectExtendedInfo } from './createSuspectExtendedInfo';
 import { SuspectDrawer } from './SuspectDrawer';
 
-const mocks = vi.hoisted(() => ({ infer: vi.fn() }));
+const mocks = vi.hoisted(() => ({ infer: vi.fn(), copy: vi.fn() }));
 vi.mock('@hooks/useCopyToClipboardFunction', () => ({
-  useCopyToClipboardFunction: () => vi.fn(),
+  useCopyToClipboardFunction: () => mocks.copy,
 }));
 vi.mock('./SuspectImageCard', () => ({
   SuspectImageCard: () => null,
@@ -116,29 +117,56 @@ it.each([
   expect(updateCore).not.toHaveBeenCalled();
 });
 
-it('creates extended info for radio edits and retains earlier edits', async () => {
-  const { updateExtended, updateCore, user } = setup();
-  await user.click(screen.getByRole('radio', { name: 'Middle' }));
-  expect(updateExtended).toHaveBeenLastCalledWith(
+it('creates only current extended-info fields and retains earlier text edits', () => {
+  const { updateExtended, updateCore } = setup();
+  const description = screen.getByPlaceholderText('Description');
+  fireEvent.change(description, { target: { value: 'A careful investigator' } });
+  fireEvent.blur(description);
+  expect(updateExtended).toHaveBeenCalledExactlyOnceWith(
     suspect.id,
-    expect.objectContaining({ id: suspect.id, economicClass: 'middle' }),
+    expect.objectContaining({ id: suspect.id, description: 'A careful investigator' }),
   );
-  await user.click(screen.getByRole('radio', { name: 'College' }));
-  expect(updateExtended).toHaveBeenLastCalledWith(
-    suspect.id,
-    expect.objectContaining({ id: suspect.id, economicClass: 'middle', educationLevel: 'college' }),
-  );
-  await user.click(screen.getByRole('radio', { name: 'Straight' }));
+  const created = updateExtended.mock.lastCall?.[1];
+  expect(created).not.toHaveProperty('sexualOrientation');
+  expect(created).not.toHaveProperty('economicClass');
+  expect(created).not.toHaveProperty('educationLevel');
+  const occupation = screen.getByPlaceholderText('Occupation');
+  fireEvent.change(occupation, { target: { value: 'Detective' } });
+  fireEvent.blur(occupation);
   expect(updateExtended).toHaveBeenLastCalledWith(
     suspect.id,
     expect.objectContaining({
       id: suspect.id,
-      economicClass: 'middle',
-      educationLevel: 'college',
-      sexualOrientation: 'straight',
+      description: 'A careful investigator',
+      occupation: 'Detective',
     }),
   );
   expect(updateCore).not.toHaveBeenCalled();
+});
+
+it('hides deprecated controls and excludes legacy values from description prompts without deleting them', async () => {
+  const existing = {
+    ...createSuspectExtendedInfo(suspect.id),
+    prompt: 'A detective in a coat',
+    sexualOrientation: 'legacy-orientation',
+    economicClass: 'legacy-class',
+    educationLevel: 'legacy-education',
+  };
+  const { updateExtended, user } = setup({ [suspect.id]: existing });
+  expect(screen.queryByText('Sexual Orientation')).toBeNull();
+  expect(screen.queryByText('Economic Class')).toBeNull();
+  expect(screen.queryByText('Education Level')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Copy description prompt' }));
+  expect(mocks.copy).toHaveBeenCalledExactlyOnceWith(
+    'This one is: "The detective" Here is some info about the character: A detective in a coat',
+  );
+  const occupation = screen.getByPlaceholderText('Occupation');
+  fireEvent.change(occupation, { target: { value: 'Detective' } });
+  fireEvent.blur(occupation);
+  expect(updateExtended).toHaveBeenCalledExactlyOnceWith(suspect.id, {
+    ...existing,
+    occupation: 'Detective',
+  });
 });
 
 it('creates extended info when adding a tag in the drawer', async () => {
@@ -165,6 +193,20 @@ it('creates extended info with the suspect ID when adding partial JSON', async (
   );
 });
 
+it.each(['sexualOrientation', 'economicClass', 'educationLevel'])(
+  'rejects the deprecated field %s in partial JSON',
+  async (field) => {
+    const { updateExtended, user } = setup();
+    await user.click(screen.getByRole('button', { name: /Add$/ }));
+    fireEvent.change(screen.getByPlaceholderText('Paste JSON partial data here'), {
+      target: { value: JSON.stringify({ [field]: 'legacy-value' }) },
+    });
+    expect(screen.getByText(`Error: Invalid keys found: ${field}`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /OK/ }).hasAttribute('disabled')).toBe(true);
+    expect(updateExtended).not.toHaveBeenCalled();
+  },
+);
+
 it('provides a missing extended-info record to inference with its suspect ID', async () => {
   const { updateExtended, user } = setup();
   expect(mocks.infer).not.toHaveBeenCalled();
@@ -186,10 +228,7 @@ it('preserves existing extended info and unknown fields when editing and clearin
     mbti: 'INTJ',
     zodiacSign: 'aries',
     alignment: 'lawful-good',
-    sexualOrientation: 'straight',
     ethnicity: '',
-    economicClass: 'middle',
-    educationLevel: 'college',
     tags: ['observant'],
     legacyNote: 'Keep this field',
   };

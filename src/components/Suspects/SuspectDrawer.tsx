@@ -26,14 +26,11 @@ import {
   ALIGNMENT_OPTIONS,
   BUILD_OPTIONS,
   DECK_OPTIONS,
-  ECONOMIC_CLASS_OPTIONS,
-  EDUCATION_LEVEL_OPTIONS,
   FEATURES_BY_GROUP,
   GENDER_OPTIONS,
   HEIGHT_OPTIONS,
   MBTI_OPTIONS,
   RACE_OPTIONS,
-  SEXUAL_ORIENTATION_OPTIONS,
   ZODIAC_SIGN_OPTIONS,
 } from './options';
 import { DescriptionPromptButton } from './PromptBuilder';
@@ -596,33 +593,6 @@ function SuspectExtendedInfoForm({
             Infer fields from Testimonies
           </Button>
         </div>
-
-        <RadioSelectionGroup
-          label="Sexual Orientation"
-          options={SEXUAL_ORIENTATION_OPTIONS}
-          suspectId={suspect.id}
-          updater={updateExtendedKeyValue}
-          value={suspectExtendedInfo.sexualOrientation}
-          valueKey="sexualOrientation"
-        />
-
-        <RadioSelectionGroup
-          label="Economic Class"
-          options={ECONOMIC_CLASS_OPTIONS}
-          suspectId={suspect.id}
-          updater={updateExtendedKeyValue}
-          value={suspectExtendedInfo.economicClass}
-          valueKey="economicClass"
-        />
-
-        <RadioSelectionGroup
-          label="Education Level"
-          options={EDUCATION_LEVEL_OPTIONS}
-          suspectId={suspect.id}
-          updater={updateExtendedKeyValue}
-          value={suspectExtendedInfo.educationLevel}
-          valueKey="educationLevel"
-        />
 
         <Flex
           gap={4}
