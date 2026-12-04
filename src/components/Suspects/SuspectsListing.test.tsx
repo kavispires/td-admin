@@ -2,14 +2,13 @@
 
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { App, ConfigProvider } from 'antd';
 import type { ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { PROMPT_KEY } from './PromptBuilder';
 import { SuspectsListing } from './SuspectsListing';
 
 const mocks = vi.hoisted(() => ({
@@ -127,7 +126,7 @@ function setup(search = '') {
     suspectsQuery: resource({ [first.id]: first, [second.id]: second }),
     suspectsExtendedInfoQuery: resource({ [first.id]: extended }),
   };
-  render(
+  const rendered = render(
     <ConfigProvider theme={{ token: { motion: false } }}>
       <App>
         <MemoryRouter initialEntries={[`/${search}`]}>
@@ -136,7 +135,7 @@ function setup(search = '') {
       </App>
     </ConfigProvider>,
   );
-  return { ...props, first, second, extended, user: userEvent.setup() };
+  return { ...props, first, second, extended, unmount: rendered.unmount, user: userEvent.setup() };
 }
 
 it('keeps feature and tag quick editing together, ignoring legacy extended highlights without changing data', async () => {
@@ -171,6 +170,8 @@ it('keeps feature and tag quick editing together, ignoring legacy extended highl
 it('retains the tag draft across collapsing quick edit and only applies it explicitly', async () => {
   const { suspectsQuery, suspectsExtendedInfoQuery, user } = setup();
   const tag = screen.getByRole('combobox', { name: 'Tag Highlight' });
+  const quickEditPanel = screen.getByRole('button', { name: 'Quick edit' }).closest('.ant-collapse');
+  expect(quickEditPanel?.classList.contains('suspects-listing__quick-edit--sticky')).toBe(false);
   await user.type(tag, 'observant{enter}');
   const quickEdit = screen.getByRole('button', { name: 'Quick edit' });
   expect(quickEdit.getAttribute('aria-expanded')).toBe('true');
@@ -180,25 +181,29 @@ it('retains the tag draft across collapsing quick edit and only applies it expli
   expect(quickEdit.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getByRole('combobox', { name: 'Tag Highlight' })).toBe(tag);
   expect(screen.queryByRole('switch', { name: 'Tag observant for us-001' })).toBeNull();
+  expect(quickEditPanel?.classList.contains('suspects-listing__quick-edit--sticky')).toBe(false);
   await user.click(screen.getByRole('button', { name: 'Apply' }));
   expect(screen.getByRole('switch', { name: 'Tag observant for us-001' })).toBeTruthy();
+  expect(quickEditPanel?.classList.contains('suspects-listing__quick-edit--sticky')).toBe(true);
   expect(suspectsQuery.addEntryToUpdate).not.toHaveBeenCalled();
   expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
   await user.click(screen.getByText('Clear', { selector: 'button span' }));
   expect(screen.getByRole('switch', { name: 'Tag observant for us-001' })).toBeTruthy();
+  expect(quickEditPanel?.classList.contains('suspects-listing__quick-edit--sticky')).toBe(true);
   await user.click(screen.getByRole('button', { name: 'Apply' }));
   expect(screen.queryByRole('switch', { name: 'Tag observant for us-001' })).toBeNull();
+  expect(quickEditPanel?.classList.contains('suspects-listing__quick-edit--sticky')).toBe(false);
 });
 
-it('preserves prompt state while tools are collapsed and only infers on explicit action', async () => {
+it('preserves the shared message while tools are collapsed and only infers on explicit action', async () => {
   const { suspectsQuery, suspectsExtendedInfoQuery, extended, user } = setup();
-  const input = screen.getByRole('textbox', { name: 'Custom Prompt' });
+  const input = screen.getByRole('textbox', { name: 'Shared copy message' });
   fireEvent.change(input, { target: { value: 'Custom image prefix' } });
-  const tools = screen.getByRole('button', { name: /Prompt and inference tools/ });
+  const tools = screen.getByRole('button', { name: /Copy message and inference tools/ });
   await user.click(tools);
   await user.click(tools);
-  expect(screen.getByRole('textbox', { name: 'Custom Prompt' })).toBe(input);
-  expect(localStorage.getItem(PROMPT_KEY)).toBe('Custom image prefix');
+  expect(screen.getByRole('textbox', { name: 'Shared copy message' })).toBe(input);
+  expect(localStorage.getItem('TD_ADMIN_SUSPECTS_COPY_MESSAGE')).toBe('Custom image prefix');
   expect(mocks.infer).not.toHaveBeenCalled();
   expect(suspectsQuery.addEntryToUpdate).not.toHaveBeenCalled();
   expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
@@ -218,13 +223,18 @@ it('preserves prompt state while tools are collapsed and only infers on explicit
   );
 });
 
-it('keeps card/table editing, label placement, prompt copying, and incomplete suspects reachable', async () => {
+it('keeps card/table editing, label placement, and a single message-copy action per suspect', async () => {
   const { user, extended } = setup('?activeFeature=glasses');
-  fireEvent.change(screen.getByRole('textbox', { name: 'Custom Prompt' }), {
-    target: { value: 'Draw' },
+  expect(
+    screen.getByRole('button', { name: 'Quick edit' }).closest('.suspects-listing__quick-edit--sticky'),
+  ).toBeTruthy();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Shared copy message' }), {
+    target: { value: 'Draw <prompt>' },
   });
   const cardEdit = screen.getByRole('button', { name: 'Edit us-001' });
-  await user.click(screen.getByRole('button', { name: 'Copy image prompt for us-001' }));
+  expect(screen.getAllByRole('button', { name: /^Copy message for/ })).toHaveLength(2);
+  expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Copy message for us-001' }));
   expect(mocks.copy).toHaveBeenCalledWith(`Draw ${extended.prompt}`);
   await user.click(cardEdit);
   expect(screen.getByLabelText('Editing suspect').textContent).toBe('us-001');
@@ -233,10 +243,149 @@ it('keeps card/table editing, label placement, prompt copying, and incomplete su
   await user.click(screen.getByText('Table', { selector: 'span' }));
   expect(screen.getByRole('table')).toBeTruthy();
   expect(screen.getByText('Beto')).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: /^Copy message for/ })).toHaveLength(2);
   await user.click(screen.getByRole('button', { name: 'Edit us-002' }));
   expect(screen.getByLabelText('Editing suspect').textContent).toBe('us-002');
-  expect(screen.getAllByRole('switch')).toHaveLength(3);
+  expect(screen.getAllByRole('switch')).toHaveLength(2);
   await user.click(screen.getByText('Cards', { selector: 'span' }));
   expect(screen.queryByRole('table')).toBeNull();
   expect(screen.getByRole('button', { name: 'Edit label placement for us-002' })).toBeTruthy();
 });
+
+it('clears optional details and shows only selected fields without hiding identity or quick-edit actions', async () => {
+  const { user, suspectsQuery, suspectsExtendedInfoQuery } = setup('?activeFeature=glasses&activeTag=clever');
+  expect(screen.getByText('Beto')).toBeTruthy();
+  expect(screen.getByText('Bob')).toBeTruthy();
+  expect(screen.getAllByText('A detetive')).toHaveLength(2);
+  await user.click(screen.getByRole('button', { name: 'Display fields' }));
+  await user.click(screen.getByRole('button', { name: 'Clear all' }));
+
+  expect(screen.queryByText('Beto')).toBeNull();
+  expect(screen.queryByText('Bob')).toBeNull();
+  expect(screen.queryByText('A detetive')).toBeNull();
+  expect(screen.queryByText('30-40')).toBeNull();
+  expect(screen.queryByText('2 feats')).toBeNull();
+  expect(screen.getByText('us-002')).toBeTruthy();
+  expect(screen.getByText('Artwork us-002')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Edit us-002' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Copy message for us-002' })).toBeNull();
+  expect(screen.getByRole('switch', { name: 'glasses for us-001' })).toBeTruthy();
+  expect(screen.getByRole('switch', { name: 'Tag clever for us-001' })).toBeTruthy();
+
+  await user.click(screen.getByRole('checkbox', { name: 'Name (EN)' }));
+  expect(screen.getByText('Bob')).toBeTruthy();
+  expect(screen.queryByText('Beto')).toBeNull();
+  await user.click(screen.getByText('Table', { selector: 'span' }));
+  const table = within(screen.getByRole('table'));
+  expect(table.getByRole('columnheader', { name: /Name \(EN\)/ })).toBeTruthy();
+  expect(table.queryByRole('columnheader', { name: /Gender|Age|Race|Build|Height|Features/ })).toBeNull();
+  expect(table.getByText('Artwork us-002')).toBeTruthy();
+  expect(table.getByText('us-002')).toBeTruthy();
+  expect(table.getByText('Bob')).toBeTruthy();
+  expect(table.queryByText('Beto')).toBeNull();
+  expect(table.getByRole('switch', { name: 'glasses for us-001' })).toBeTruthy();
+  expect(table.getByRole('columnheader', { name: 'Quick edit' })).toBeTruthy();
+  expect(table.queryByRole('button', { name: 'Edit us-002' })).toBeNull();
+  expect(table.queryByRole('button', { name: 'Copy message for us-002' })).toBeNull();
+  expect(suspectsQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsQuery.save).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
+});
+
+it('remembers an empty display selection across visits and can restore the original defaults', async () => {
+  const firstVisit = setup();
+  await firstVisit.user.click(screen.getByRole('button', { name: 'Display fields' }));
+  await firstVisit.user.click(screen.getByRole('button', { name: 'Clear all' }));
+  firstVisit.unmount();
+
+  const { user } = setup();
+  expect(screen.getByText('Artwork us-002')).toBeTruthy();
+  expect(screen.getByText('us-002')).toBeTruthy();
+  expect(screen.queryByText('Bob')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Edit us-002' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Copy message for us-002' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Display fields' }));
+  expect(screen.getByRole('button', { name: 'Clear all' }).hasAttribute('disabled')).toBe(true);
+  await user.click(screen.getByText('Table', { selector: 'span' }));
+  expect(screen.getAllByRole('columnheader')).toHaveLength(1);
+  expect(screen.getByRole('columnheader', { name: /ID/ })).toBeTruthy();
+  await user.click(screen.getByText('Cards', { selector: 'span' }));
+  await user.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+  expect(screen.getByText('Bob')).toBeTruthy();
+  expect(screen.getByText('Beto')).toBeTruthy();
+  expect(screen.getAllByText('A detetive')).toHaveLength(2);
+  expect(screen.getAllByText('30-40')).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Edit us-002' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Copy message for us-002' })).toBeTruthy();
+  await user.click(screen.getByText('Table', { selector: 'span' }));
+  expect(screen.getByRole('columnheader', { name: /Name \(PT\)/ })).toBeTruthy();
+  expect(screen.getByRole('columnheader', { name: /Gender/ })).toBeTruthy();
+  expect(screen.getByRole('columnheader', { name: /Features/ })).toBeTruthy();
+}, 10000);
+
+it('toggles copy and edit independently while always showing labels in cards and the table', async () => {
+  const { user } = setup();
+  expect(screen.getByLabelText('Copy message for us-001').textContent).toBe('Copy');
+  expect(screen.getByLabelText('Edit us-001').textContent).toBe('Edit');
+  await user.click(screen.getByRole('button', { name: 'Display fields' }));
+  expect(screen.queryByLabelText('Button labels')).toBeNull();
+  const copyCheckbox = screen.getByRole('checkbox', { name: 'Copy button' });
+  const editCheckbox = screen.getByRole('checkbox', { name: 'Edit button' });
+  await user.click(copyCheckbox);
+  expect(screen.queryByLabelText('Copy message for us-001')).toBeNull();
+  expect(screen.getByLabelText('Edit us-001')).toBeTruthy();
+  await user.click(copyCheckbox);
+  await user.click(editCheckbox);
+  expect(screen.getByLabelText('Copy message for us-001')).toBeTruthy();
+  expect(screen.queryByLabelText('Edit us-001')).toBeNull();
+  await user.click(editCheckbox);
+  expect(screen.getByLabelText('Copy message for us-001').textContent).toBe('Copy');
+  expect(screen.getByLabelText('Edit us-001').textContent).toBe('Edit');
+  await user.click(screen.getByText('Table', { selector: 'span' }));
+  expect(screen.getByLabelText('Copy message for us-001').textContent).toBe('Copy');
+  expect(screen.getByLabelText('Edit us-001').textContent).toBe('Edit');
+  await user.click(copyCheckbox);
+  expect(screen.queryByLabelText('Copy message for us-001')).toBeNull();
+  expect(screen.getByLabelText('Edit us-001')).toBeTruthy();
+  await user.click(editCheckbox);
+  expect(screen.queryByRole('columnheader', { name: 'Actions' })).toBeNull();
+  expect(screen.queryByLabelText('Edit us-001')).toBeNull();
+}, 10000);
+
+it('keeps legacy display choices and the previously always-visible copy and edit actions', async () => {
+  localStorage.setItem('TD_ADMIN_SUSPECTS_DISPLAY_FIELDS', JSON.stringify(['nameEN']));
+  setup();
+  expect(screen.getByText('Bob')).toBeTruthy();
+  expect(screen.queryByText('Beto')).toBeNull();
+  expect(screen.queryByText('30-40')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Copy message for us-002' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Edit us-002' })).toBeTruthy();
+});
+
+it('copies hidden fields from the latest template, warns about missing data, and rejects unknown placeholders', async () => {
+  const { user, unmount } = setup('?prompt=ghibli');
+  const input = screen.getByRole('textbox', { name: 'Shared copy message' });
+  fireEvent.change(input, {
+    target: { value: '<name.en>: <features>, animal: <animal>' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Display fields' }));
+  await user.click(screen.getByRole('button', { name: 'Clear all' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Copy button' }));
+  expect(screen.queryByText('Bob')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Copy message for us-001' }));
+  expect(mocks.copy).toHaveBeenLastCalledWith('Alice: longHair, blackHair, animal: fox');
+  await user.click(screen.getByRole('button', { name: 'Copy message for us-002' }));
+  expect(mocks.copy).toHaveBeenLastCalledWith('Bob: longHair, blackHair, animal: ');
+  expect(await screen.findByText('us-002: missing values left blank: animal')).toBeTruthy();
+  fireEvent.change(input, { target: { value: 'Describe <unknown>' } });
+  await user.click(screen.getByRole('button', { name: 'Copy message for us-001' }));
+  expect(mocks.copy).toHaveBeenCalledTimes(2);
+  expect(await screen.findByText('Unknown placeholders: unknown')).toBeTruthy();
+
+  fireEvent.change(input, { target: { value: 'Describe <name.en>' } });
+  unmount();
+  setup();
+  await user.click(screen.getByRole('button', { name: 'Copy message for us-002' }));
+  expect(mocks.copy).toHaveBeenLastCalledWith('Describe Bob');
+}, 10000);

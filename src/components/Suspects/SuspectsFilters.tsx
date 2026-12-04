@@ -32,15 +32,6 @@ const SORT_BY = [
   { value: 'deck', label: 'Deck' },
 ];
 
-const PROMPTS = [
-  { value: '', label: 'No Prompt/Custom' },
-  { value: 'ghibli', label: 'Ghibli Style' },
-  { value: 'realistic', label: 'Realistic Style' },
-  { value: 'pixar', label: 'Pixar Style' },
-  { value: 'fox', label: 'Fox Style' },
-  { value: 'zootopia', label: 'Zootopia Style' },
-];
-
 export function SuspectsFilters({
   suspectsQuery,
   suspectsExtendedInfoQuery,
@@ -137,13 +128,6 @@ export function SuspectsFilters({
             onChange={(v) => addParam('variant', v)}
             options={DEPRECATED_VERSIONS}
             value={queryParams.get('variant') ?? 'gb'}
-          />
-
-          <FilterSelect
-            label="Prompt Style"
-            onChange={(v) => addParam('prompt', v)}
-            options={PROMPTS}
-            value={queryParams.get('prompt') ?? ''}
           />
         </Form>
       )}
