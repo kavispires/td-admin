@@ -1,4 +1,5 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
+import { resourceQueryOptions } from '@utils/resource';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,7 @@ import { useWipeFirebaseDoc } from './useWipeFirebaseDoc';
 
 type WipeOptions = {
   mutationFn: () => Promise<unknown>;
-  onSuccess: () => Promise<void>;
+  onSuccess: (target: { path: string; docId: string }) => Promise<void>;
   onError: (error: Error) => void;
 };
 const mocks = vi.hoisted(() => ({
@@ -38,10 +39,10 @@ vi.mock('antd', () => ({
   App: { useApp: () => ({ notification: { success: mocks.success, error: mocks.error } }) },
 }));
 
-function options() {
+function options(path = 'tdr', docId = 'items') {
   function Harness() {
     useGetFirestoreDoc('tdr', 'items');
-    useWipeFirebaseDoc({ path: 'tdr', docId: 'items', onSuccess: mocks.onSuccess });
+    useWipeFirebaseDoc({ path, docId, onSuccess: mocks.onSuccess });
     return null;
   }
   renderToStaticMarkup(createElement(Harness));
@@ -69,20 +70,22 @@ describe('staging document wiping', () => {
     const mutation = options();
     const readOptions = mocks.query.mock.calls[0][0];
     const readKey = readOptions.queryKey;
+    const publishedKey = resourceQueryOptions('https://assets.invalid/resources/items.json').queryKey;
     client.setQueryData(readKey, { staged: true });
     client.setQueryData(['firestore', 'tdr', 'other'], { keep: true });
-    client.setQueryData(['items'], { published: true });
+    client.setQueryData(publishedKey, { published: true });
     const observer = new QueryObserver(client, { ...readOptions, staleTime: Number.POSITIVE_INFINITY });
     const unsubscribe = observer.subscribe(() => {});
 
     await mutation.mutationFn();
-    await mutation.onSuccess();
+    await mutation.onSuccess({ path: 'tdr', docId: 'items' });
 
     expect(mocks.setDoc).toHaveBeenCalledExactlyOnceWith('tdr/items', {});
     expect(client.getQueryData(readKey)).toEqual({});
     expect(mocks.getDoc).toHaveBeenCalledOnce();
     expect(client.getQueryState(['firestore', 'tdr', 'other'])?.isInvalidated).toBe(false);
-    expect(client.getQueryState(['items'])?.isInvalidated).toBe(false);
+    expect(client.getQueryState(publishedKey)?.isInvalidated).toBe(false);
+    expect(client.getQueryData(publishedKey)).toEqual({ published: true });
     expect(mocks.success).toHaveBeenCalledOnce();
     expect(mocks.onSuccess).toHaveBeenCalledOnce();
     unsubscribe();
@@ -100,5 +103,34 @@ describe('staging document wiping', () => {
     expect(mocks.success).not.toHaveBeenCalled();
     expect(mocks.onSuccess).not.toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+
+  it.each([
+    ['not-tdr', 'items'],
+    ['data/testimonies', 'items'],
+    ['tdr', ''],
+    ['tdr', 'nested/items'],
+    ['tdr', '..'],
+  ])('rejects unsupported target %s/%s before writing', async (path, docId) => {
+    const mutation = options(path, docId);
+    await expect(mutation.mutationFn()).rejects.toThrow();
+    expect(mocks.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes a completed wipe from a failed refresh', async () => {
+    const client = new QueryClient();
+    mocks.client.mockReturnValue(client);
+    client.setQueryData(['firestore', 'tdr', 'items'], { old: true });
+    vi.spyOn(client, 'invalidateQueries').mockRejectedValue(new Error('Read denied'));
+    const mutation = options();
+    await mutation.mutationFn();
+    await expect(mutation.onSuccess({ path: 'tdr', docId: 'items' })).resolves.toBeUndefined();
+    expect(client.getQueryData(['firestore', 'tdr', 'items'])).toEqual({});
+    expect(mocks.success).toHaveBeenCalledOnce();
+    expect(mocks.error).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Document tdr/items was wiped, but refresh failed' }),
+    );
+    expect(mocks.onSuccess).toHaveBeenCalledOnce();
+    client.clear();
   });
 });

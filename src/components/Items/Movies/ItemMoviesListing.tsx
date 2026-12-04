@@ -19,15 +19,15 @@ function orderSets(givenSets: DailyMovieSet[]) {
 export function ItemMoviesListing({
   data,
   addEntryToUpdate,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<DailyMovieSet>) {
   const { is } = useQueryParams();
   const showOnlyEmpty = is('emptyOnly');
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: do not update on data update
   const rows = useMemo(() => {
     const sets = data ? orderSets(Object.values(data)) : [];
     return showOnlyEmpty ? sets.filter((s) => s.itemsIds.length === 0) : sets;
-  }, [showOnlyEmpty]);
+  }, [data, showOnlyEmpty]);
 
   const completeMoviesCount = rows.filter((s) => s.itemsIds.length > 0).length;
 
@@ -38,6 +38,7 @@ export function ItemMoviesListing({
       </Typography.Title>
       <ItemsMoviesTable
         addEntryToUpdate={addEntryToUpdate}
+        isReady={isSuccess}
         rows={rows}
       />
     </Space>

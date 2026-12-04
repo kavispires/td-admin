@@ -59,7 +59,7 @@ function ArteRuimGroups() {
     error,
     hasResponseData,
     response: cards,
-  } = useResourceState([RESOURCES_NAMES.ARTE_RUIM_CARDS]);
+  } = useResourceState<Dictionary<ArteRuimCardData>>([RESOURCES_NAMES.ARTE_RUIM_CARDS]);
 
   const {
     data: groups,

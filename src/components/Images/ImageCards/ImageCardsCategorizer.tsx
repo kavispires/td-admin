@@ -11,7 +11,7 @@ import { buildDictionaries, hasCardAchievedMinimumRequirements } from './utils';
 function ImageCardsCategorizerPage() {
   useTitle('Image Cards Categorizer | Dev | Tarde Divertida');
 
-  const [cardWidth] = useCardWidth(2);
+  const [cardWidth, ref] = useCardWidth(2);
 
   const { data, isLoading, isDirty, setDirty, isSuccess, isSaving, save } = useImageCardsData();
   // Selects a random deck, but gives option select for a specific deck (1-10)
@@ -45,117 +45,119 @@ function ImageCardsCategorizerPage() {
   return (
     <Layout className="dev-layout">
       <Layout.Content className="dev-content">
-        {isLoading && <div>Loading...</div>}
-        {isSaving && <div>Saving...</div>}
-        {isSuccess && !isSaving && (
-          <Space
-            className="space-container"
-            orientation="vertical"
-          >
-            <Button onClick={onRandomCard}>Random Card</Button>
-
-            <Card
-              extra={hasCardAchievedMinimumRequirements(card) && <CheckCircleFilled />}
-              key={cardId}
-              title={cardId}
+        <div ref={ref}>
+          {isLoading && <div>Loading...</div>}
+          {isSaving && <div>Saving...</div>}
+          {isSuccess && !isSaving && (
+            <Space
+              className="space-container"
+              orientation="vertical"
             >
-              <div className="image-card-card">
-                <div className="image-card-card__image">
-                  <ImageCard
-                    cardId={cardId}
-                    cardWidth={cardWidth}
-                  />
-                </div>
-                <div className="image-card-card__data">
-                  <div className="image-card-card__item">
-                    <label htmlFor="focus">Focus</label>
-                    <Select
-                      className="image-card-card__select"
-                      defaultValue={card.focus}
-                      id="focus"
-                      mode="tags"
-                      onChange={handleFocusChange}
-                      options={elements}
-                      placeholder="Focus"
+              <Button onClick={onRandomCard}>Random Card</Button>
+
+              <Card
+                extra={hasCardAchievedMinimumRequirements(card) && <CheckCircleFilled />}
+                key={cardId}
+                title={cardId}
+              >
+                <div className="image-card-card">
+                  <div className="image-card-card__image">
+                    <ImageCard
+                      cardId={cardId}
+                      cardWidth={cardWidth}
                     />
                   </div>
-
-                  <div className="image-card-card__item">
-                    <label htmlFor="actions">Actions</label>
-                    <Select
-                      className="image-card-card__select"
-                      defaultValue={card.actions}
-                      id="actions"
-                      mode="tags"
-                      onChange={handleActionsChange}
-                      options={actions}
-                      placeholder="Actions"
-                    />
-                  </div>
-
-                  <div className="image-card-card__item">
-                    <label htmlFor="colors">Colors</label>
-                    <Select
-                      className="image-card-card__select"
-                      defaultValue={card.colors}
-                      id="colors"
-                      mode="tags"
-                      onChange={handleColorChange}
-                      options={colors}
-                      placeholder="Colors"
-                    />
-                  </div>
-
-                  <div className="image-card-card__item">
-                    <label htmlFor="mood">Mood</label>
-                    <Select
-                      className="image-card-card__select"
-                      defaultValue={card.mood}
-                      id="mood"
-                      mode="tags"
-                      onChange={handleMoodChange}
-                      options={mood}
-                      placeholder="Mood"
-                    />
-                  </div>
-
-                  <div className="image-card-card__item">
-                    <label htmlFor="elements">Elements</label>
-                    <Select
-                      className="image-card-card__select"
-                      defaultValue={card.elements}
-                      id="elements"
-                      mode="tags"
-                      onChange={handleElementsChange}
-                      options={elements}
-                      placeholder="Elements"
-                    />
-                  </div>
-
-                  <div className="image-card-card__item">
-                    <label htmlFor="highlight-switch">Highlight</label>
-                    <div>
-                      <Switch
-                        checked={card.highlight}
-                        id="highlight-switch"
-                        onChange={toggleHighlight}
+                  <div className="image-card-card__data">
+                    <div className="image-card-card__item">
+                      <label htmlFor="focus">Focus</label>
+                      <Select
+                        className="image-card-card__select"
+                        defaultValue={card.focus}
+                        id="focus"
+                        mode="tags"
+                        onChange={handleFocusChange}
+                        options={elements}
+                        placeholder="Focus"
                       />
+                    </div>
+
+                    <div className="image-card-card__item">
+                      <label htmlFor="actions">Actions</label>
+                      <Select
+                        className="image-card-card__select"
+                        defaultValue={card.actions}
+                        id="actions"
+                        mode="tags"
+                        onChange={handleActionsChange}
+                        options={actions}
+                        placeholder="Actions"
+                      />
+                    </div>
+
+                    <div className="image-card-card__item">
+                      <label htmlFor="colors">Colors</label>
+                      <Select
+                        className="image-card-card__select"
+                        defaultValue={card.colors}
+                        id="colors"
+                        mode="tags"
+                        onChange={handleColorChange}
+                        options={colors}
+                        placeholder="Colors"
+                      />
+                    </div>
+
+                    <div className="image-card-card__item">
+                      <label htmlFor="mood">Mood</label>
+                      <Select
+                        className="image-card-card__select"
+                        defaultValue={card.mood}
+                        id="mood"
+                        mode="tags"
+                        onChange={handleMoodChange}
+                        options={mood}
+                        placeholder="Mood"
+                      />
+                    </div>
+
+                    <div className="image-card-card__item">
+                      <label htmlFor="elements">Elements</label>
+                      <Select
+                        className="image-card-card__select"
+                        defaultValue={card.elements}
+                        id="elements"
+                        mode="tags"
+                        onChange={handleElementsChange}
+                        options={elements}
+                        placeholder="Elements"
+                      />
+                    </div>
+
+                    <div className="image-card-card__item">
+                      <label htmlFor="highlight-switch">Highlight</label>
+                      <div>
+                        <Switch
+                          checked={card.highlight}
+                          id="highlight-switch"
+                          onChange={toggleHighlight}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
 
-            <Button
-              disabled={!isDirty}
-              loading={isSaving}
-              onClick={() => save({})}
-              type="primary"
-            >
-              Save
-            </Button>
-          </Space>
-        )}
+              <Button
+                disabled={!isDirty}
+                loading={isSaving}
+                onClick={() => save({})}
+                type="primary"
+              >
+                Save
+              </Button>
+            </Space>
+          )}
+        </div>
       </Layout.Content>
     </Layout>
   );

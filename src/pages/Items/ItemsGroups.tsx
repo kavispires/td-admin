@@ -12,7 +12,7 @@ import { isEmpty } from 'lodash';
 export function ItemsGroups() {
   const groupsQuery = useResourceFirestoreData<ItemGroupData>({
     tdrResourceName: 'items-groups',
-    firestoreDataCollectionName: 'itemsGroups',
+    firestoreDocId: 'itemsGroups',
     serialize: true,
   });
   const itemsTypeaheadQuery = useTDResource<ItemData>('items');

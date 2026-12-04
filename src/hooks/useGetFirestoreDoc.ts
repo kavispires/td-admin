@@ -12,18 +12,18 @@ export function getDocQueryFunction<TQueryFnData>(path: string, docId: string) {
     );
     const docRef = doc(firestore, `${path}/${docId}`);
     const querySnapshot = await getDoc(docRef);
-    return (querySnapshot.data() ?? {}) as TQueryFnData;
+    return (querySnapshot.data() as TQueryFnData | undefined) ?? null;
   };
 }
 
-export function useGetFirestoreDoc<TQueryFnData, TData = TQueryFnData>(
+export function useGetFirestoreDoc<TQueryFnData, TData = TQueryFnData | null>(
   path: string,
   docId: string,
-  options?: Omit<UseQueryOptions<any, Error, TData, QueryKey>, 'queryKey'>,
+  options?: Omit<UseQueryOptions<TQueryFnData | null, Error, TData, QueryKey>, 'queryKey' | 'queryFn'>,
 ) {
-  return useQuery<TQueryFnData, Error, TData, QueryKey>({
+  return useQuery<TQueryFnData | null, Error, TData, QueryKey>({
+    ...options,
     queryKey: firestoreDocKey(path, docId),
     queryFn: getDocQueryFunction<TQueryFnData>(path, docId),
-    ...options,
   });
 }

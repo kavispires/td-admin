@@ -16,8 +16,8 @@ function ResourceConverter() {
 
   // Parse selected resources from query params
   const selectedResourcesParam = queryParams.get('resources') ?? '';
-  const selectedResources = selectedResourcesParam ? selectedResourcesParam.split(',').filter(Boolean) : [];
-  const language = queryParams.get('language') as Language | null;
+  const selectedResources = selectedResourcesParam ? selectedResourcesParam.split(',') : [];
+  const language = queryParams.get('language');
 
   // Load multiple resources
   const { mergedData, isLoading, hasAllData, error, enabled } = useMultiResourceState(
@@ -44,7 +44,7 @@ function ResourceConverter() {
           <ResponseState
             error={error}
             hasResponseData={hasAllData}
-            isIdle={!enabled || selectedResources.length === 0}
+            isIdle={!error && (!enabled || selectedResources.length === 0)}
             isLoading={isLoading}
           />
           <Divider style={{ margin: '12px 0' }} />
@@ -63,7 +63,7 @@ function ResourceConverter() {
           <DataLoadingWrapper
             error={error}
             hasResponseData={hasAllData}
-            isIdle={!enabled || selectedResources.length === 0}
+            isIdle={!error && (!enabled || selectedResources.length === 0)}
             isLoading={isLoading}
           >
             <Space

@@ -67,7 +67,11 @@ export function TestimoniesTable({
     );
   }, [entriesRowData, searchQuery]);
 
-  const paginationProps = useTablePagination({ total: filteredRowData.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: filteredRowData.length,
+    showQuickJumper: true,
+    isReady: isSuccess,
+  });
 
   const columns: TableProps<RowData>['columns'] = [
     {

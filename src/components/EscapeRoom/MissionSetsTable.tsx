@@ -13,7 +13,11 @@ export function MissionSetsTable({
   cards,
   isSuccess,
 }: UseEscapeRoomResourceReturnType) {
-  const paginationProps = useTablePagination({ total: missionSets.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: missionSets.length,
+    showQuickJumper: true,
+    isReady: isSuccess,
+  });
 
   const columns: TableProps<EscapeRoomSet>['columns'] = [
     {

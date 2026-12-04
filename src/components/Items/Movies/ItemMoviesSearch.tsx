@@ -8,6 +8,7 @@ import { ItemsMoviesTable } from './ItemsMoviesTable';
 export function ItemsMoviesSearch({
   data,
   addEntryToUpdate,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<DailyMovieSet>) {
   const [activeMovieId, setActiveMovieId] = useState<string | null>(null);
   const activeMovie = useMemo(() => {
@@ -29,6 +30,8 @@ export function ItemsMoviesSearch({
       {!!activeMovie && (
         <ItemsMoviesTable
           addEntryToUpdate={addEntryToUpdate}
+          hidePagination
+          isReady={isSuccess}
           rows={[activeMovie]}
         />
       )}

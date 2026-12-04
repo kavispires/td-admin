@@ -11,7 +11,7 @@ import { isEmpty } from 'lodash';
 export function Contenders() {
   const contendersQuery = useResourceFirestoreData<ContenderCardData>({
     tdrResourceName: 'contenders',
-    firestoreDataCollectionName: 'contenders',
+    firestoreDocId: 'contenders',
     serialize: true,
   });
 

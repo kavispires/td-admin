@@ -1,17 +1,21 @@
 import { SaveOutlined } from '@ant-design/icons';
-import { togglePendingSave } from '@store/globalSave';
+import { setSaveOwnerPending } from '@store/globalSave';
 import { Button, type ButtonProps } from 'antd';
-import { format } from 'date-fns';
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { useTimeoutFn } from 'react-use';
 
 type SaveButtonProps = {
+  /** Whether this editor has unsaved local edits. */
   isDirty: boolean;
+  /** Optional change marker that restarts the autosave countdown. */
   dirt?: string | number;
+  /** Submit the editor's current snapshot. */
   onSave: (args?: unknown) => void;
+  /** Whether this editor already has a save in progress. */
   isSaving: boolean;
+  /** Autosave delay in milliseconds, defaulting to ten minutes. */
   interval?: number;
-} & Omit<ButtonProps, 'icon' | 'type' | 'danger'>;
+} & Omit<ButtonProps, 'icon' | 'type' | 'danger' | 'onClick' | 'loading'>;
 
 export function SaveButton({
   isDirty,
@@ -20,57 +24,43 @@ export function SaveButton({
   dirt,
   interval = 10 * 60 * 1000,
   children,
+  disabled,
   ...buttonProps
 }: SaveButtonProps) {
-  // It saves after 10 minutes of the first time of being dirty, unless 'dirt' is provided and changed
+  const owner = useId();
   const [, cancel, reset] = useTimeoutFn(() => {
-    if (isDirty) {
+    if (isDirty && !isSaving && !disabled) {
       onSave();
     }
-  }, interval); // 10 minutes in milliseconds
+  }, interval);
 
-  // Reset the timeout if `isDirty` is true and dirt has
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a function shouldn't retrigger the effect
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dirt intentionally restarts the autosave countdown
   useEffect(() => {
     if (isDirty) {
-      togglePendingSave(true);
-      console.log('Save Reset', format(new Date(), 'MM/dd/yyyy HH:mm:ss'));
-      reset(); // Start or reset the timeout if `isDirty` is true and dirt has changed
+      reset();
     } else {
-      togglePendingSave(false);
-      cancel(); // Cancel the timeout if `isDirty` becomes false
+      cancel();
     }
   }, [isDirty, reset, cancel, dirt]);
 
-  // Prevents the user from leaving the page if there are unsaved changes (browser navigation or refresh)
   useEffect(() => {
-    const handleBeforeUnload = (event: any) => {
-      if (isDirty) {
-        const message = 'You have unsaved changes, are you sure you want to leave?';
-        // alert(message);
-        event.returnValue = message; // Standard way to set message
-        return message; // For some browsers
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, [isDirty]);
+    setSaveOwnerPending(owner, isDirty);
+    return () => setSaveOwnerPending(owner, false);
+  }, [owner, isDirty]);
 
   return (
     <Button
+      {...buttonProps}
       block
       danger
-      disabled={!isDirty}
+      disabled={disabled || !isDirty || isSaving}
       icon={<SaveOutlined />}
       loading={isSaving}
-      onClick={onSave}
+      onClick={() => {
+        if (isDirty && !isSaving && !disabled) onSave();
+      }}
       size="large"
       type="primary"
-      {...buttonProps}
     >
       {children ?? 'Save'}
     </Button>

@@ -25,9 +25,9 @@ function SingleWordsExpander() {
   const [reference, setReference] = useState<Record<CardId, TextCardData>>({});
   const property = 'text';
 
-  const { language, isLoading, error, hasResponseData, response } = useResourceState([
-    RESOURCES_NAMES.SINGLE_WORDS,
-  ]);
+  const { language, isLoading, error, hasResponseData, response } = useResourceState<
+    Dictionary<TextCardData>
+  >([RESOURCES_NAMES.SINGLE_WORDS]);
 
   useEffect(() => {
     if (response) {
@@ -68,7 +68,7 @@ function SingleWordsExpander() {
     const result = parsedInput.reduce(
       (acc: Record<CardId, TextCardData>, text: string, index: number) => {
         // Check if it is duplicate
-        const isDuplicate = isExactDuplicate(text, response, property);
+        const isDuplicate = isExactDuplicate(text, response ?? {}, property);
 
         if (text && !isDuplicate) {
           const newId = `sw-${lastId + index + 1}-${language}`;
@@ -146,7 +146,7 @@ function SingleWordsExpander() {
                 </Text>
                 <SearchDuplicates
                   property={property}
-                  response={response}
+                  response={response ?? {}}
                 />
               </aside>
             </div>

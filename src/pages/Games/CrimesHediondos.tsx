@@ -12,31 +12,31 @@ import { useEffect } from 'react';
 function CrimesHediondos() {
   const weaponsQuery = useResourceFirestoreData<CrimesHediondosCardData>({
     tdrResourceName: 'crime-weapons',
-    firestoreDataCollectionName: 'crimeWeapons',
+    firestoreDocId: 'crimeWeapons',
     serialize: true,
   });
 
   const evidenceQuery = useResourceFirestoreData<CrimesHediondosCardData>({
     tdrResourceName: 'crime-evidence',
-    firestoreDataCollectionName: 'crimeEvidence',
+    firestoreDocId: 'crimeEvidence',
     serialize: true,
   });
 
   const locationsQuery = useResourceFirestoreData<CrimesHediondosCardData>({
     tdrResourceName: 'crime-locations',
-    firestoreDataCollectionName: 'crimeLocations',
+    firestoreDocId: 'crimeLocations',
     serialize: true,
   });
 
   const victimsQuery = useResourceFirestoreData<CrimesHediondosCardData>({
     tdrResourceName: 'crime-victims',
-    firestoreDataCollectionName: 'crimeVictims',
+    firestoreDocId: 'crimeVictims',
     serialize: true,
   });
 
   const scenesQuery = useResourceFirestoreData<CrimeSceneTileData>({
     tdrResourceName: 'crime-scenes',
-    firestoreDataCollectionName: 'crimeScenes',
+    firestoreDocId: 'crimeScenes',
     serialize: true,
   });
 

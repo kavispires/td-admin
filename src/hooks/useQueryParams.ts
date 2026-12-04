@@ -1,57 +1,53 @@
-import { useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useEffectOnce } from 'react-use';
+import { useCallback, useEffect, useRef } from 'react';
+import { type NavigateOptions, useSearchParams } from 'react-router-dom';
 
-export function useQueryParams(defaultParams: Record<string, string | number> = {}) {
+/**
+ * Use addParams for same-action multi-field changes: React Router does not queue
+ * repeated search-parameter setters like React state updates.
+ */
+export function useQueryParams(defaultParams: Dictionary<string | number> = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const addParam = useCallback(
-    (key: string, value: unknown, defaultValue?: unknown) => {
-      if (value === undefined || value === '' || value === defaultValue) {
-        searchParams.delete(key);
-      } else {
-        searchParams.set(key, String(value));
-      }
-
-      setSearchParams(searchParams);
-    },
-    [searchParams, setSearchParams],
-  );
+  const initialDefaults = useRef(defaultParams);
+  const defaultsInstalled = useRef(false);
 
   const addParams = useCallback(
-    (params: Record<string, unknown>, defaultValues: Record<string, unknown> = {}) => {
+    (params: Dictionary<unknown>, defaultValues: Dictionary<unknown> = {}, options?: NavigateOptions) => {
+      const nextParams = new URLSearchParams(searchParams);
       Object.entries(params).forEach(([key, value]) => {
-        if (defaultValues[key] === value) {
-          searchParams.delete(key);
+        if (value === undefined || value === '' || value === defaultValues[key]) {
+          nextParams.delete(key);
         } else {
-          searchParams.set(key, String(value));
+          nextParams.set(key, String(value));
         }
       });
-      setSearchParams(searchParams);
+      if (nextParams.toString() !== searchParams.toString()) {
+        setSearchParams(nextParams, options);
+      }
     },
     [searchParams, setSearchParams],
   );
 
-  const removeParam = useCallback(
-    (key: string) => {
-      searchParams.delete(key);
-      setSearchParams(searchParams);
-    },
-    [searchParams, setSearchParams],
+  const addParam = useCallback(
+    (key: string, value: unknown, defaultValue?: unknown, options?: NavigateOptions) =>
+      addParams({ [key]: value }, { [key]: defaultValue }, options),
+    [addParams],
   );
+
+  const removeParam = useCallback((key: string) => addParam(key, undefined), [addParam]);
 
   const is = useCallback(
     (key: string, value = 'true') => searchParams.get(key) === String(value),
     [searchParams],
   );
 
-  useEffectOnce(() => {
-    Object.entries(defaultParams).forEach(([key, value]) => {
-      if (!searchParams.has(key)) {
-        addParam(key, value);
-      }
-    });
-  });
+  useEffect(() => {
+    if (defaultsInstalled.current) return;
+    defaultsInstalled.current = true;
+    const missingDefaults = Object.fromEntries(
+      Object.entries(initialDefaults.current).filter(([key]) => !searchParams.has(key)),
+    );
+    addParams(missingDefaults, {}, { replace: true });
+  }, [addParams, searchParams]);
 
   return {
     addParam,

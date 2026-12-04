@@ -43,7 +43,7 @@ export function useTestimoniesResource(): UseTestimoniesResourceReturnType {
   );
   const dataQuery = useResourceFirestoreData<TestimonyAnswers, Dictionary<string>>({
     tdrResourceName: RESOURCES_NAMES.TESTIMONY_ANSWERS,
-    firestoreDataCollectionName: 'testimonies',
+    firestoreDocId: 'testimonies',
     serialize: true,
     deserializer: testimoniesDeserializer,
   });

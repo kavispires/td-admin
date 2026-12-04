@@ -40,7 +40,7 @@ export function useEscapeRoomResource(): UseEscapeRoomResourceReturnType {
     {
       select: (data) => {
         const missionSets: EscapeRoomSet[] = data?.missionSets ? JSON.parse(data.missionSets) : [];
-        const cards: Dictionary<EscapeRoomCardType> = data?.cards ? JSON.parse(data.cards) : [];
+        const cards: Dictionary<EscapeRoomCardType> = data?.cards ? JSON.parse(data.cards) : {};
 
         return {
           missionSets,
@@ -56,7 +56,7 @@ export function useEscapeRoomResource(): UseEscapeRoomResourceReturnType {
     missionSets: [],
   });
 
-  const mutation = useUpdateFirestoreDoc('tdr', 'escapeRoom', {
+  const mutation = useUpdateFirestoreDoc<StringifyValues<EscapeRoomDatabase>>('tdr', 'escapeRoom', {
     onSuccess: () => {
       notification.success({
         title: 'tdr/escapeRoom updated',

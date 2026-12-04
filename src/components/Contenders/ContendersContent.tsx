@@ -11,11 +11,12 @@ import { ContenderEditCard } from './ContenderEditCard';
 
 export type ContendersContentProps = ReturnType<typeof useResourceFirestoreData<ContenderCardData>>;
 
-export function ContendersContent({ data, addEntryToUpdate }: ContendersContentProps) {
+export function ContendersContent({ data, addEntryToUpdate, isSuccess }: ContendersContentProps) {
   const filteredData = useFilterDataByDataFilters(data);
 
   const { page, pagination } = useGridPagination({
     data: filteredData,
+    isReady: isSuccess,
     resetter: '',
     defaultPageSize: 32,
   });

@@ -10,7 +10,16 @@ type UpdateOptions = {
 };
 
 const mocks = vi.hoisted(() => ({
-  getDoc: vi.fn<() => { isLoading: boolean; data: DailyEntry | undefined; dataUpdatedAt: number }>(),
+  getDoc:
+    vi.fn<
+      () => {
+        isLoading: boolean;
+        isSuccess?: boolean;
+        error?: Error;
+        data: DailyEntry | null | undefined;
+        dataUpdatedAt: number;
+      }
+    >(),
   update: vi.fn<(path: string, docId: string, options: UpdateOptions) => unknown>(),
   mutate: vi.fn(),
   onUpdate: vi.fn<() => void>(),
@@ -129,6 +138,18 @@ it('does not show an editor when no daily document is loaded', () => {
   const html = renderToStaticMarkup(createElement(DailyDataCheck));
   expect(html).not.toContain('Minimum App Version');
   expect(mocks.update).not.toHaveBeenCalled();
+});
+
+it('shows a missing-document message rather than an editable empty daily document', () => {
+  mocks.getDoc.mockReturnValue({
+    isLoading: false,
+    isSuccess: true,
+    data: null,
+    dataUpdatedAt: 1,
+  });
+  const html = renderToStaticMarkup(createElement(DailyDataCheck));
+  expect(html).toContain('No daily document found for this date');
+  expect(html).not.toContain('Minimum App Version');
 });
 
 it('allows adding a version to legacy documents that lack the field', () => {

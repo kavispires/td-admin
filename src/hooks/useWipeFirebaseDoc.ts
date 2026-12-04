@@ -1,7 +1,6 @@
 import { firestore } from '@services/firebase';
 import { firestoreDocKey } from '@services/firestoreQueryKeys';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { wait } from '@utils/time';
 import { App } from 'antd';
 import { doc, setDoc } from 'firebase/firestore';
 
@@ -22,24 +21,33 @@ export function useWipeFirebaseDoc({
 
   return useMutation({
     mutationFn: async () => {
-      if (!path || (!path.includes('tdr') && !path.includes('testimonies'))) {
-        throw new Error('This hook should only be used for wiping documents in the tdr/testimonies path');
+      if (path !== 'tdr') {
+        throw new Error('Only documents in the tdr collection can be wiped');
       }
-      if (!docId) {
-        throw new Error('Document ID is required');
+      if (!docId.trim() || docId.includes('/') || docId === '.' || docId === '..') {
+        throw new Error('A single staging document ID is required');
       }
       const docRef = doc(firestore, path, docId);
       console.log(`Wiping document at ${path}/${docId}`);
-      await wait(1000);
-
-      return setDoc(docRef, {});
+      await setDoc(docRef, {});
+      return { path, docId };
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: firestoreDocKey(path, docId), exact: true });
+    onSuccess: async ({ path, docId }) => {
       notification.success({
         title: `Document ${path}/${docId} wiped successfully`,
       });
       onSuccess?.();
+      const queryKey = firestoreDocKey(path, docId);
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, {});
+      try {
+        await queryClient.invalidateQueries({ queryKey, exact: true }, { throwOnError: true });
+      } catch (error) {
+        notification.error({
+          title: `Document ${path}/${docId} was wiped, but refresh failed`,
+          description: error instanceof Error ? error.message : String(error),
+        });
+      }
     },
     onError: (error: Error) => {
       console.error('Error wiping document:', error);

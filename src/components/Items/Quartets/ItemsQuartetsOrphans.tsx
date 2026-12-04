@@ -51,6 +51,7 @@ export function ItemsQuartetsOrphans({ data, ...rest }: UseResourceFirestoreData
 
   const { page, pagination } = useGridPagination({
     data: unusedItems,
+    isReady: rest.isSuccess && itemsTypeaheadQuery.isSuccess,
     defaultPageSize: 64,
     // resetter: ,onlyOrphans ? 'orphans' : 'all'
   });

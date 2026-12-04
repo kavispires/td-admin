@@ -13,16 +13,29 @@ import { AddItemFlow } from './AddItemsFlow';
 import { useMovieUsedHistory } from './useMovieUsedHistory';
 
 type ItemsMoviesTableProps = {
+  /** Whether rows represent a completed result. */
+  isReady?: boolean;
+  /** Disable pagination for embedded single-movie previews. */
+  hidePagination?: boolean;
   rows: DailyMovieSet[];
   addEntryToUpdate: UseResourceFirestoreDataReturnType<DailyMovieSet>['addEntryToUpdate'];
 };
 
-export function ItemsMoviesTable({ rows, addEntryToUpdate }: ItemsMoviesTableProps) {
+export function ItemsMoviesTable({
+  rows,
+  addEntryToUpdate,
+  isReady = true,
+  hidePagination,
+}: ItemsMoviesTableProps) {
   const copyToClipboard = useCopyToClipboardFunction();
   const itemsTypeaheadQuery = useTDResource<ItemT>('items');
   const usedHistory = useMovieUsedHistory();
 
-  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: rows.length,
+    showQuickJumper: true,
+    isReady: isReady && !hidePagination,
+  });
 
   const columns: TableProps<DailyMovieSet>['columns'] = [
     {
@@ -103,7 +116,7 @@ export function ItemsMoviesTable({ rows, addEntryToUpdate }: ItemsMoviesTablePro
       columns={columns}
       dataSource={rows}
       expandable={expandableProps}
-      pagination={paginationProps}
+      pagination={hidePagination ? false : paginationProps}
       rowKey="id"
     />
   );

@@ -19,16 +19,29 @@ const TYPES = orderBy(['general', 'visual', 'word', 'thematic', 'attribute']).ma
 }));
 
 type ItemsQuartetsTableProps = {
+  /** Whether rows represent a completed result. */
+  isReady?: boolean;
+  /** Disable pagination for embedded single-quartet previews. */
+  hidePagination?: boolean;
   rows: DailyQuartetSet[];
   addEntryToUpdate: UseResourceFirestoreDataReturnType<DailyQuartetSet>['addEntryToUpdate'];
   expandedRowKeys?: string[];
 };
 
-export function ItemsQuartetsTable({ rows, addEntryToUpdate }: ItemsQuartetsTableProps) {
+export function ItemsQuartetsTable({
+  rows,
+  addEntryToUpdate,
+  isReady = true,
+  hidePagination,
+}: ItemsQuartetsTableProps) {
   const copyToClipboard = useCopyToClipboardFunction();
   const itemsTypeaheadQuery = useTDResource<ItemT>('items');
 
-  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: rows.length,
+    showQuickJumper: true,
+    isReady: isReady && !hidePagination,
+  });
 
   const columns: TableProps<DailyQuartetSet>['columns'] = [
     {
@@ -152,7 +165,7 @@ export function ItemsQuartetsTable({ rows, addEntryToUpdate }: ItemsQuartetsTabl
       columns={columns}
       dataSource={rows}
       expandable={expandableProps}
-      pagination={paginationProps}
+      pagination={hidePagination ? false : paginationProps}
       rowClassName={(record) => (record.itemsIds.length >= 4 && !record.level ? 'table-row-error' : '')}
       rowKey="id"
     />

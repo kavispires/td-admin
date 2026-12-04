@@ -5,18 +5,18 @@ import { useQueryParams } from '@hooks/useQueryParams';
 import { Button, Flex, Image, Input, Layout, Tag, Typography } from 'antd';
 import { isEmpty, sample } from 'lodash';
 import { useState } from 'react';
-import { useKey, useWindowSize } from 'react-use';
+import { useKey } from 'react-use';
 import { ImageCard } from '../ImageCard';
 import { type UseImageCardsRelationshipDataReturnValue, useRandomCards } from './hooks/hooks';
 import { RelationshipCountTag } from './RelationshipCountTag';
 
 type ComparatorProps = {
+  /** Editable image relationships and update commands. */
   query: UseImageCardsRelationshipDataReturnValue;
 };
 
 export function Comparator({ query }: ComparatorProps) {
-  const { width } = useWindowSize();
-  const [cardWidth] = useCardWidth(1, { minWidth: width / 3 });
+  const [cardWidth, ref] = useCardWidth(3);
 
   const { data, setDirty } = query;
 
@@ -72,6 +72,7 @@ export function Comparator({ query }: ComparatorProps) {
           <Flex
             className="center"
             justify="center"
+            ref={ref}
             wrap="wrap"
           >
             <Flex vertical>

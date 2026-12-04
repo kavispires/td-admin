@@ -6,15 +6,20 @@ import { Tag, Typography } from 'antd';
 import type { FeatureFilmRole } from './FeatureFilmViewV2';
 
 type ActorRoleProps = {
+  /** Role and selected actor to display. */
   role: FeatureFilmRole;
+  /** Language used for the role title. */
   language: Language;
 };
 
 export function ActorRole({ role, language }: ActorRoleProps) {
-  const [cardWidth] = useCardWidth(8);
+  const [cardWidth, ref] = useCardWidth(8);
 
   return (
-    <div key={role.id}>
+    <div
+      key={role.id}
+      ref={ref}
+    >
       <Typography.Title level={3}>{role.title[language]}</Typography.Title>
       <div className="suspect">
         <SuspectImageCard

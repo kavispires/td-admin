@@ -1,4 +1,5 @@
 import { type UseQueryOptions, useQuery } from '@tanstack/react-query';
+import { resourceQueryOptions } from '@utils/resource';
 import { isEmpty } from 'lodash';
 import { useBaseUrl } from './useBaseUrl';
 
@@ -12,11 +13,7 @@ export function useTDResource<TData, TSerializedData = TData>(
   const { getUrl } = useBaseUrl('resources');
 
   const query = useQuery<Dictionary<TSerializedData>, Error, Dictionary<TData>>({
-    queryKey: [resourceName],
-    queryFn: async () => {
-      const res = await fetch(getUrl(`${resourceName}.json`));
-      return (await res.json()) as Dictionary<TSerializedData>;
-    },
+    ...resourceQueryOptions<Dictionary<TSerializedData>>(getUrl(`${resourceName}.json`)),
     ...options,
   });
   const hasResponseData = !isEmpty(query.data);
@@ -35,11 +32,7 @@ export function useTDResourceNonCollection<TData, TSerializedData = TData>(
   const { getUrl } = useBaseUrl('resources');
 
   const query = useQuery<TSerializedData, Error, TData>({
-    queryKey: [resourceName],
-    queryFn: async () => {
-      const res = await fetch(getUrl(`${resourceName}.json`));
-      return (await res.json()) as TSerializedData;
-    },
+    ...resourceQueryOptions<TSerializedData>(getUrl(`${resourceName}.json`)),
     ...options,
   });
   const hasResponseData = !isEmpty(query.data);

@@ -11,13 +11,19 @@ import { ImageCard } from '../ImageCard';
 type ImageCardsPasscodeProps = UseResourceFirestoreDataReturnType<ImageCardPasscodeSet>;
 
 type SetsTableProps = {
+  /** Whether the full set result has finished loading. */
+  isReady?: boolean;
   sets: ImageCardPasscodeSet[];
   addEntryToUpdate: (id: string, entry: ImageCardPasscodeSet) => void;
   hidePagination?: boolean;
 };
 
-export function SetsTable({ sets, addEntryToUpdate, hidePagination }: SetsTableProps) {
-  const paginationProps = useTablePagination({ total: sets.length, showQuickJumper: true });
+export function SetsTable({ sets, addEntryToUpdate, hidePagination, isReady = true }: SetsTableProps) {
+  const paginationProps = useTablePagination({
+    total: sets.length,
+    showQuickJumper: true,
+    isReady: isReady && !hidePagination,
+  });
 
   const columns: TableProps<ImageCardPasscodeSet>['columns'] = [
     {

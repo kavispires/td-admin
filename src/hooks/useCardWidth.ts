@@ -20,15 +20,26 @@ export function useCardWidth(
     margin?: number;
   },
 ): [number, Ref<HTMLDivElement>] {
-  const [ref, { width }] = useMeasure();
+  const [ref, { width }] = useMeasure<HTMLDivElement>();
   const { gap = 32, minWidth = 120, maxWidth = 300, margin = 0 } = options ?? {};
 
   const cardWidth = useMemo(() => {
-    const value = Math.min(Math.max(Math.floor((width - margin) / quantity) - gap, minWidth), maxWidth);
-    return Number.isNaN(value) ? minWidth : value;
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+      throw new RangeError('Card quantity must be a positive finite integer');
+    }
+    if (
+      ![gap, margin, minWidth, maxWidth].every(Number.isFinite) ||
+      gap < 0 ||
+      margin < 0 ||
+      minWidth <= 0 ||
+      maxWidth < minWidth
+    ) {
+      throw new RangeError(
+        'Card widths must be positive finite bounds with minWidth <= maxWidth and nonnegative spacing',
+      );
+    }
+    return Math.min(Math.max(Math.floor((width - margin) / quantity) - gap, minWidth), maxWidth);
   }, [width, quantity, gap, minWidth, maxWidth, margin]);
 
-  const containerRef = ref as Ref<HTMLDivElement>;
-
-  return [cardWidth, containerRef];
+  return [cardWidth, ref];
 }

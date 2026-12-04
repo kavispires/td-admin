@@ -47,6 +47,7 @@ export function DownloadButton({
   externallyBlocked.current = Boolean(disabled || externalLoading);
   const loading = internalLoading || externalLoading;
   const unavailable = Boolean(disabled || loading);
+  const label = children ?? 'Download JSON';
 
   useEffect(() => {
     if (disabled || externalLoading) setSelectiveMode(false);
@@ -79,8 +80,14 @@ export function DownloadButton({
           disabled={unavailable}
           loading={loading}
           onClick={handleDownload}
+          style={block ? { minWidth: 0, ...props.style } : props.style}
         >
-          {children ?? 'Download JSON'}
+          <span
+            style={block ? { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}
+            title={block ? (props.title ?? (typeof label === 'string' ? label : undefined)) : undefined}
+          >
+            {label}
+          </span>
           {hasNewData && <Badge status="warning" />}
         </Button>
         <Dropdown

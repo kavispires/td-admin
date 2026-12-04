@@ -13,7 +13,7 @@ export function useDailyHistoryQuery(
 
   const historyQuery = useQuery<DailyHistory, Error, DailyHistory, QueryKey>({
     queryKey: [source, 'history'],
-    queryFn: getDocQueryFunction<DailyHistory>(source, 'history'),
+    queryFn: async () => (await getDocQueryFunction<DailyHistory>(source, 'history')()) ?? {},
     ...options,
   });
 

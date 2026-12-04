@@ -1,20 +1,20 @@
 import { firestore } from '@services/firebase';
-import { type QueryKey, type UseMutationOptions, useMutation } from '@tanstack/react-query';
+import { type UseMutationOptions, useMutation } from '@tanstack/react-query';
 import { type DocumentData, doc, updateDoc } from 'firebase/firestore';
 
-export function updateQueryFunction<TData = PlainObject>(path: string, docId: string, data: TData) {
+export function updateQueryFunction<TData extends DocumentData>(path: string, docId: string, data: TData) {
   console.log(`%cUpdating ${path}/${docId} from firebase`, 'color: #f00');
   const docRef = doc(firestore, `${path}/${docId}`);
-  return updateDoc(docRef, data as DocumentData);
+  return updateDoc(docRef, data);
 }
 
-export function useUpdateFirestoreDoc<TData>(
+export function useUpdateFirestoreDoc<TData extends DocumentData>(
   path: string,
   docId: string,
-  options: UseMutationOptions<any, Error, TData, QueryKey> = {},
+  options: Omit<UseMutationOptions<void, Error, TData>, 'mutationFn' | 'mutationKey'> = {},
 ) {
-  return useMutation<any, Error, TData, QueryKey>({
-    mutationFn: async (data: TData) => updateQueryFunction<TData>(path, docId, data),
+  return useMutation<void, Error, TData>({
     ...options,
+    mutationFn: (data) => updateQueryFunction(path, docId, data),
   });
 }

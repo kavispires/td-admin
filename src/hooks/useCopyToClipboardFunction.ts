@@ -8,7 +8,9 @@ export function useCopyToClipboardFunction() {
   const { message } = App.useApp();
 
   useEffect(() => {
-    if (state.value) {
+    if (state.error) {
+      message.error(`Could not copy to clipboard: ${state.error.message}`);
+    } else if (state.value) {
       if (state.value.length > 20) {
         message.info(`Copied to clipboard: ${truncate(state.value, { length: 30, omission: '...' })}`);
       } else {

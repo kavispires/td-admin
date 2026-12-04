@@ -11,7 +11,7 @@ import { isEmpty } from 'lodash';
 export function ImageCardsPasscode() {
   const imageCardsPasscodeQuery = useResourceFirestoreData<ImageCardPasscodeSet>({
     tdrResourceName: 'daily-passcode-sets',
-    firestoreDataCollectionName: 'imagePasscode',
+    firestoreDocId: 'imagePasscode',
     serialize: true,
   });
 

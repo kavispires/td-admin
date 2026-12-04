@@ -18,7 +18,7 @@ export function ItemsQuartets() {
 
   const quartetsData = useResourceFirestoreData<DailyQuartetSet>({
     tdrResourceName: 'daily-quartet-sets',
-    firestoreDataCollectionName: 'quartetSets',
+    firestoreDocId: 'quartetSets',
   });
 
   return (

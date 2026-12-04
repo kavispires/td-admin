@@ -1,5 +1,6 @@
 import { useBaseUrl } from '@hooks/useBaseUrl';
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
+import { resourceQueryOptions } from '@utils/resource';
 import { isEmpty } from 'lodash';
 
 export function useLoadWordLibrary(
@@ -7,7 +8,7 @@ export function useLoadWordLibrary(
   language: Language,
   enabled = true,
   selected?: boolean,
-): Omit<UseQueryResult<string[], ResponseError>, 'data'> & {
+): Omit<UseQueryResult<string[], Error>, 'data'> & {
   data: string[];
   hasResponseData: boolean;
 } {
@@ -16,11 +17,13 @@ export function useLoadWordLibrary(
   const resourceName = selected
     ? `words-${wordLength}-letters-selected-${language}`
     : `words-${wordLength}-letters-${language}`;
-  const query = useQuery<string[], ResponseError>({
-    queryKey: [resourceName],
-    queryFn: async () => {
-      const res = await fetch(getUrl(`${resourceName}.json`));
-      return (await res.json()) as string[];
+  const query = useQuery<string[], Error>({
+    ...resourceQueryOptions<string[]>(getUrl(`${resourceName}.json`)),
+    select: (data) => {
+      if (!Array.isArray(data) || !data.every((word) => typeof word === 'string')) {
+        throw new Error(`Word library ${resourceName} must contain an array of strings.`);
+      }
+      return data;
     },
     enabled: enabled && !!wordLength && !!language,
   });

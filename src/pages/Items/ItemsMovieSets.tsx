@@ -13,7 +13,7 @@ import { isEmpty } from 'lodash';
 export function ItemsMovieSets() {
   const moviesData = useResourceFirestoreData<DailyMovieSet>({
     tdrResourceName: 'daily-movie-sets',
-    firestoreDataCollectionName: 'movieSets',
+    firestoreDocId: 'movieSets',
   });
 
   return (

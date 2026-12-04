@@ -17,7 +17,11 @@ export function SceneTable({ sceneQuery, objects }: SceneTableProps) {
   const onCopyToClipboard = useCopyToClipboardFunction();
   const rows = Object.values(sceneQuery.data ?? []);
 
-  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: rows.length,
+    showQuickJumper: true,
+    isReady: sceneQuery.isSuccess,
+  });
 
   const onCopyOptions = (scene: CrimeSceneTileData) => {
     const result: string[] = [];

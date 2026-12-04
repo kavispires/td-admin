@@ -11,7 +11,7 @@ import { isEmpty } from 'lodash';
 export function ItemsDiscSets() {
   const discSetsData = useResourceFirestoreData<DailyDiscSet>({
     tdrResourceName: 'daily-disc-sets',
-    firestoreDataCollectionName: 'discSets',
+    firestoreDocId: 'discSets',
     serialize: true,
   });
 

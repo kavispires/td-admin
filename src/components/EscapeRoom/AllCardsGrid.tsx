@@ -24,6 +24,7 @@ export function AllCardsGrid({ isLoading, missionSets, cards, isSuccess }: UseEs
 
   const { page, pagination } = useGridPagination({
     data: filteredData,
+    isReady: isSuccess,
     resetter: '',
     defaultPageSize: 32,
   });

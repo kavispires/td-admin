@@ -10,9 +10,12 @@ import { Button, Drawer, Flex, Select, Space, Switch, Tag, Typography } from 'an
 import { isEqual } from 'lodash';
 import { useMemo, useState } from 'react';
 
-type OrphanItemsProps = Pick<UseResourceFirestoreDataReturnType<DailyDiscSet>, 'data' | 'addEntryToUpdate'>;
+type OrphanItemsProps = Pick<
+  UseResourceFirestoreDataReturnType<DailyDiscSet>,
+  'data' | 'addEntryToUpdate' | 'isSuccess'
+>;
 
-export function OrphanItems({ data, addEntryToUpdate }: OrphanItemsProps) {
+export function OrphanItems({ data, addEntryToUpdate, isSuccess }: OrphanItemsProps) {
   const { is, addParam } = useQueryParams();
   const itemsTypeaheadQuery = useTDResource<ItemT>('items');
 
@@ -66,6 +69,7 @@ export function OrphanItems({ data, addEntryToUpdate }: OrphanItemsProps) {
   const { page, pagination } = useGridPagination({
     prefix: 'orphans',
     data: onlyOrphans ? orphans : Object.values(itemsTypeaheadQuery.data),
+    isReady: isSuccess && itemsTypeaheadQuery.isSuccess,
     defaultPageSize: 64,
     resetter: onlyOrphans ? 'orphans' : 'all',
   });

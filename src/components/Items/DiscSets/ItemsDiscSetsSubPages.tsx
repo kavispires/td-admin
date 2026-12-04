@@ -7,6 +7,7 @@ import { OrphanItems } from './OrphanItems';
 export function ItemsDiscSetsSubPages({
   data,
   addEntryToUpdate,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<DailyDiscSet>) {
   const { is, queryParams } = useQueryParams();
 
@@ -16,6 +17,7 @@ export function ItemsDiscSetsSubPages({
         <ItemsDiscSetsListing
           addEntryToUpdate={addEntryToUpdate}
           data={data}
+          isReady={isSuccess}
         />
       )}
 
@@ -23,6 +25,7 @@ export function ItemsDiscSetsSubPages({
         <OrphanItems
           addEntryToUpdate={addEntryToUpdate}
           data={data}
+          isSuccess={isSuccess}
         />
       )}
     </>

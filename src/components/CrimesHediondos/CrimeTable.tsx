@@ -22,6 +22,7 @@ import { CrimeItemCard } from './CrimeItemCard';
 import type { CrimesHediondosInnerContentProps } from './CrimesHediondosContent';
 
 export function CrimeTableContent({
+  isReady,
   rows,
   onUpdateCard,
   weapons,
@@ -45,6 +46,7 @@ export function CrimeTableContent({
       label: 'All',
       children: (
         <CrimeTable
+          isReady={isReady && (!type || type === 'all')}
           onUpdateCard={onUpdateCard}
           rows={rows}
           scenes={scenes}
@@ -56,6 +58,7 @@ export function CrimeTableContent({
       label: 'Weapons',
       children: (
         <CrimeTable
+          isReady={isReady && type === 'weapons'}
           onUpdateCard={onUpdateCard}
           rows={weapons}
           scenes={scenes}
@@ -67,6 +70,7 @@ export function CrimeTableContent({
       label: 'Evidence',
       children: (
         <CrimeTable
+          isReady={isReady && type === 'evidence'}
           onUpdateCard={onUpdateCard}
           rows={evidence}
           scenes={scenes}
@@ -78,6 +82,7 @@ export function CrimeTableContent({
       label: 'Locations',
       children: (
         <CrimeTable
+          isReady={isReady && type === 'locations'}
           onUpdateCard={onUpdateCard}
           rows={locations}
           scenes={scenes}
@@ -89,6 +94,7 @@ export function CrimeTableContent({
       label: 'Victims',
       children: (
         <CrimeTable
+          isReady={isReady && type === 'victims'}
           onUpdateCard={onUpdateCard}
           rows={victims}
           scenes={scenes}
@@ -104,7 +110,7 @@ export function CrimeTableContent({
   return (
     <div className="my-4">
       <Tabs
-        defaultActiveKey={type || 'all'}
+        activeKey={type || 'all'}
         items={tabs}
         onChange={onChangeTab}
       />
@@ -113,12 +119,13 @@ export function CrimeTableContent({
 }
 
 export function CrimeTable({
+  isReady,
   rows,
   onUpdateCard,
   scenes,
 }: CrimesHediondosInnerContentProps & { scenes: Dictionary<CrimeSceneTileData> }) {
   const onCopyToClipboard = useCopyToClipboardFunction();
-  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true, isReady });
 
   const editName = (name: string, language: 'pt' | 'en', card: CrimesHediondosCardData) => {
     const copy = cloneDeep(card);
