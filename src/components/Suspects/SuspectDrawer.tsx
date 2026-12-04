@@ -20,6 +20,7 @@ import {
 import { cloneDeep, set } from 'lodash';
 import { type ReactNode, useEffect, useState } from 'react';
 import { AddDataModal } from './AddDataModal';
+import { createSuspectExtendedInfo } from './createSuspectExtendedInfo';
 import {
   AGE_OPTIONS,
   ALIGNMENT_OPTIONS,
@@ -76,8 +77,7 @@ export function SuspectDrawer({
     key: keyof SuspectExtendedInfoData | string,
     value: unknown,
   ) => {
-    const suspectExtendedInfo = suspectsExtendedInfos[suspectId];
-    if (!suspectExtendedInfo) return;
+    const suspectExtendedInfo = suspectsExtendedInfos[suspectId] ?? createSuspectExtendedInfo(suspectId);
 
     if (suspectExtendedInfo[key as keyof SuspectExtendedInfoData] === value) return;
 
@@ -88,6 +88,7 @@ export function SuspectDrawer({
   };
 
   if (!suspect) return null;
+  const suspectExtendedInfo = suspectsExtendedInfos[suspect.id] ?? createSuspectExtendedInfo(suspect.id);
 
   return (
     <Drawer
@@ -206,7 +207,7 @@ export function SuspectDrawer({
             key={suspectId}
             personalityOptions={personalityOptions}
             suspect={suspect}
-            suspectExtendedInfo={suspectsExtendedInfos[suspect.id] || {}}
+            suspectExtendedInfo={suspectExtendedInfo}
             updateExtendedKeyValue={updateExtendedKeyValue}
           />
         )}
@@ -629,6 +630,7 @@ function SuspectExtendedInfoForm({
         >
           <Typography.Text strong>Tags</Typography.Text>
           <Select
+            aria-label="Tags"
             defaultValue={suspectExtendedInfo.tags ?? []}
             mode="tags"
             onChange={(tags) => updateExtendedKeyValue(suspect.id, 'tags', tags.sort())}

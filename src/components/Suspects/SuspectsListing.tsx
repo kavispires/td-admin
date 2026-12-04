@@ -39,6 +39,7 @@ import type { TableProps } from 'antd/lib';
 import clsx from 'clsx';
 import { orderBy } from 'lodash';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createSuspectExtendedInfo } from './createSuspectExtendedInfo';
 import { ActiveExtendedTagSwitch, ExtendedTagsFilterBar } from './ExtendedTagsFilterBar';
 import { ActiveFeatureSwitch, FeaturesFilterBar } from './FeaturesFilterBar';
 import { FEATURES_BY_GROUP } from './options';
@@ -332,7 +333,7 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
         for (const entry of suspectsList) {
           // eslint-disable-next-line no-await-in-loop
 
-          await onInfer(extendedInfo[entry.id]);
+          await onInfer(extendedInfo[entry.id] ?? createSuspectExtendedInfo(entry.id));
           await wait(300); // To avoid rate limits
         }
       })
@@ -451,7 +452,7 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
             wrap
           >
             {suspectsList.map((entry) => {
-              const extendedEntry = extendedInfo?.[entry.id] ?? {};
+              const extendedEntry = extendedInfo[entry.id] ?? createSuspectExtendedInfo(entry.id);
 
               return (
                 <div
