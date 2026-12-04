@@ -10,6 +10,7 @@ import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { sortJsonKeys } from '@utils/json';
 import { Divider, Flex, Form } from 'antd';
 import { cloneDeep, merge } from 'lodash';
+import { createSuspectExtendedInfo } from './createSuspectExtendedInfo';
 import { NewSuspectFlow } from './NewSuspectFlow';
 import { SuspectsStyleVariantSelector } from './SuspectsStyleVariantSelector';
 
@@ -235,21 +236,7 @@ export function prepareExtendedInfoFileForDownload(
   if (suspectsData) {
     for (const suspectId in suspectsData) {
       if (data[suspectId] === undefined && suspectsData[suspectId].deck === 'adult') {
-        data[suspectId] = {
-          id: suspectId,
-          prompt: '',
-          description: '',
-          animal: '',
-          occupation: '',
-          sexualOrientation: '',
-          ethnicity: '',
-          economicClass: '',
-          educationLevel: '',
-          tags: [],
-          mbti: '',
-          zodiacSign: '',
-          alignment: '',
-        };
+        data[suspectId] = createSuspectExtendedInfo(suspectId);
       }
     }
   }

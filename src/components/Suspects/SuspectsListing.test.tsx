@@ -167,6 +167,18 @@ it('keeps feature and tag quick editing together, ignoring legacy extended highl
   expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
 });
 
+it('creates extended info with the correct ID when quick-editing a tag on a suspect without it', async () => {
+  const { suspectsExtendedInfoQuery, suspectsQuery, user } = setup('?activeTag=clever');
+  expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('switch', { name: 'Tag clever for us-002' }));
+  expect(suspectsExtendedInfoQuery.addEntryToUpdate).toHaveBeenCalledExactlyOnceWith(
+    'us-002',
+    expect.objectContaining({ id: 'us-002', tags: ['clever'] }),
+  );
+  expect(suspectsQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
+});
+
 it('indicates missing descriptions and respects the missing-data warnings display setting', async () => {
   const { user, suspectsQuery, suspectsExtendedInfoQuery } = setup();
   expect(screen.queryByRole('img', { name: 'Missing description for us-001' })).toBeNull();
@@ -233,6 +245,7 @@ it('preserves the shared message while tools are collapsed and only infers on ex
   await user.click(screen.getByRole('button', { name: /Infer info from Testimonies/ }));
   await waitFor(() => expect(mocks.infer).toHaveBeenCalledWith(extended));
   await waitFor(() => expect(mocks.infer).toHaveBeenCalledTimes(2));
+  expect(mocks.infer).toHaveBeenNthCalledWith(2, expect.objectContaining({ id: 'us-002', tags: [] }));
   await waitFor(
     () =>
       expect(
