@@ -6,6 +6,7 @@ import {
   ColumnWidthOutlined,
   EditFilled,
   FileExclamationOutlined,
+  FileTextOutlined,
   GitlabFilled,
   InteractionFilled,
   ManOutlined,
@@ -485,6 +486,14 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
                       {showWarnings && !extendedEntry.prompt && (
                         <Tooltip title="Missing prompt">
                           <MessageFilled style={{ color: 'red' }} />
+                        </Tooltip>
+                      )}
+                      {showWarnings && !extendedEntry.description?.trim() && (
+                        <Tooltip title="Missing description">
+                          <FileTextOutlined
+                            aria-label={`Missing description for ${entry.id}`}
+                            style={{ color: 'red' }}
+                          />
                         </Tooltip>
                       )}
                       {showWarnings &&
