@@ -1,4 +1,4 @@
-import { CloudSyncOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { CloudSyncOutlined, CodeOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
@@ -8,6 +8,7 @@ import {
   Flex,
   Input,
   type InputProps,
+  Modal,
   Radio,
   type RadioGroupProps,
   Segmented,
@@ -53,6 +54,7 @@ export function SuspectDrawer({
   personalityOptions,
 }: SuspectDrawerProps) {
   const { removeParam, queryParams, addParam } = useQueryParams();
+  const [jsonOpen, setJsonOpen] = useState(false);
   const suspectId = queryParams.get('suspectId');
   const drawerTab = queryParams.get('drawerTab') || 'Basic';
   const suspect = suspects[suspectId ?? ''];
@@ -85,10 +87,21 @@ export function SuspectDrawer({
   };
 
   if (!suspect) return null;
-  const suspectExtendedInfo = suspectsExtendedInfos[suspect.id] ?? createSuspectExtendedInfo(suspect.id);
+  const existingExtendedInfo = suspectsExtendedInfos[suspect.id];
+  const suspectExtendedInfo = existingExtendedInfo ?? createSuspectExtendedInfo(suspect.id);
 
   return (
     <Drawer
+      extra={
+        <Tooltip title="View suspect JSON">
+          <Button
+            aria-label="View suspect JSON"
+            icon={<CodeOutlined />}
+            onClick={() => setJsonOpen(true)}
+            size="small"
+          />
+        </Tooltip>
+      }
       footer={<Footer />}
       onClose={() => removeParam('suspectId')}
       open={!!suspect}
@@ -209,6 +222,42 @@ export function SuspectDrawer({
           />
         )}
       </div>
+      <Modal
+        destroyOnHidden
+        footer={null}
+        onCancel={() => setJsonOpen(false)}
+        open={jsonOpen}
+        styles={{ body: { maxHeight: '70vh', overflowY: 'auto' } }}
+        title={`Suspect JSON (${suspect.id})`}
+        width={800}
+      >
+        <Flex
+          gap={12}
+          vertical
+        >
+          <Typography.Title level={5}>Suspect</Typography.Title>
+          <Input.TextArea
+            aria-label="Suspect JSON"
+            readOnly
+            rows={12}
+            style={{ fontFamily: 'monospace' }}
+            value={JSON.stringify(suspect, null, 2)}
+          />
+          <Typography.Title level={5}>SuspectExtendedInfo</Typography.Title>
+          {!existingExtendedInfo && (
+            <Typography.Text type="secondary">
+              No extended-info entry exists for this suspect.
+            </Typography.Text>
+          )}
+          <Input.TextArea
+            aria-label="SuspectExtendedInfo JSON"
+            readOnly
+            rows={12}
+            style={{ fontFamily: 'monospace' }}
+            value={JSON.stringify(existingExtendedInfo ?? null, null, 2)}
+          />
+        </Flex>
+      </Modal>
     </Drawer>
   );
 }

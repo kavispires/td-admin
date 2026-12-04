@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { App, ConfigProvider } from 'antd';
@@ -70,15 +70,19 @@ function setup(initial: Dictionary<SuspectExtendedInfoData> = {}) {
 
   function Harness() {
     const [entries, setEntries] = useState(initial);
+    const [suspects, setSuspects] = useState({ [suspect.id]: suspect });
     return (
       <SuspectDrawer
         addExtendedInfoEntryToUpdate={(id, entry) => {
           updateExtended(id, entry);
           setEntries((previous) => ({ ...previous, [id]: entry }));
         }}
-        addSuspectEntryToUpdate={updateCore}
+        addSuspectEntryToUpdate={(id, entry) => {
+          updateCore(id, entry);
+          setSuspects((previous) => ({ ...previous, [id]: entry }));
+        }}
         personalityOptions={[]}
-        suspects={{ [suspect.id]: suspect }}
+        suspects={suspects}
         suspectsExtendedInfos={entries}
       />
     );
@@ -95,6 +99,67 @@ function setup(initial: Dictionary<SuspectExtendedInfoData> = {}) {
   );
   return { updateExtended, updateCore, user: userEvent.setup() };
 }
+
+function getJsonModal() {
+  const modal = screen.getByText(`Suspect JSON (${suspect.id})`).closest('[role="dialog"]');
+  if (!(modal instanceof HTMLElement)) throw new Error('JSON modal is missing');
+  return within(modal);
+}
+
+it('opens both raw entries in a read-only JSON modal and closes without changing data', async () => {
+  const extended = {
+    ...createSuspectExtendedInfo(suspect.id),
+    description: 'A careful investigator',
+    tags: ['observant'],
+    extraMetadata: { preserved: true },
+  };
+  const { updateExtended, updateCore, user } = setup({ [suspect.id]: extended });
+  await user.click(screen.getByRole('button', { name: 'View suspect JSON' }));
+  const modal = getJsonModal();
+  const coreJson = modal.getByLabelText('Suspect JSON');
+  const extendedJson = modal.getByLabelText('SuspectExtendedInfo JSON');
+  expect(coreJson).toHaveProperty('readOnly', true);
+  expect(extendedJson).toHaveProperty('readOnly', true);
+  expect(coreJson).toHaveProperty('value', JSON.stringify(suspect, null, 2));
+  expect(extendedJson).toHaveProperty('value', JSON.stringify(extended, null, 2));
+  await user.click(modal.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByText(`Suspect JSON (${suspect.id})`)).toBeNull());
+  expect(screen.getByPlaceholderText('Description')).toHaveProperty('value', extended.description);
+  expect(updateCore).not.toHaveBeenCalled();
+  expect(updateExtended).not.toHaveBeenCalled();
+});
+
+it('shows missing extended info as null without creating an entry', async () => {
+  const { updateExtended, updateCore, user } = setup();
+  await user.click(screen.getByRole('button', { name: 'View suspect JSON' }));
+  const modal = getJsonModal();
+  expect(modal.getByText('No extended-info entry exists for this suspect.')).toBeTruthy();
+  expect(modal.getByLabelText('SuspectExtendedInfo JSON')).toHaveProperty('value', 'null');
+  expect(updateCore).not.toHaveBeenCalled();
+  expect(updateExtended).not.toHaveBeenCalled();
+});
+
+it('shows current pending core and extended-info edits instead of saved snapshots', async () => {
+  const { updateExtended, updateCore, user } = setup();
+  const name = screen.getByPlaceholderText('Name in EN');
+  fireEvent.change(name, { target: { value: 'Alicia' } });
+  fireEvent.blur(name);
+  const description = screen.getByPlaceholderText('Description');
+  fireEvent.change(description, { target: { value: 'New description' } });
+  fireEvent.blur(description);
+  await user.click(screen.getByRole('button', { name: 'View suspect JSON' }));
+  const modal = getJsonModal();
+  expect(modal.getByLabelText('Suspect JSON')).toHaveProperty(
+    'value',
+    JSON.stringify({ ...suspect, name: { ...suspect.name, en: 'Alicia' } }, null, 2),
+  );
+  expect(modal.getByLabelText('SuspectExtendedInfo JSON')).toHaveProperty(
+    'value',
+    JSON.stringify({ ...createSuspectExtendedInfo(suspect.id), description: 'New description' }, null, 2),
+  );
+  expect(updateCore).toHaveBeenCalledTimes(1);
+  expect(updateExtended).toHaveBeenCalledTimes(1);
+});
 
 it.each([
   ['Prompt', 'prompt'],
