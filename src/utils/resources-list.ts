@@ -17,6 +17,7 @@ export const ALL_RESOURCES_LIST = [
   'challenges-2-en',
   'challenges-en',
   'challenges-pt',
+  'character-archetypes',
   'characters-en',
   'characters-pt',
   'choices-en',
@@ -144,6 +145,7 @@ export const RESOURCES_NAMES = {
   CATEGORIES: 'categories',
   CHALLENGES: 'challenges',
   CHALLENGES_2: 'challenges-2',
+  CHARACTER_ARCHETYPES: 'character-archetypes',
   CHARACTERS: 'characters',
   CHOICES: 'choices',
   CITY_LOCATIONS: 'city-locations',
@@ -232,6 +234,7 @@ export const RESOURCES_NAMES = {
 } as const;
 
 export const DUAL_LANGUAGE_RESOURCES = [
+  RESOURCES_NAMES.CHARACTER_ARCHETYPES,
   RESOURCES_NAMES.CITY_LOCATIONS,
   RESOURCES_NAMES.CONTENDERS,
   RESOURCES_NAMES.CONTENDERS_2,
