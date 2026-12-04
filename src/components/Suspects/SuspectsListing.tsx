@@ -13,7 +13,6 @@ import {
   WomanOutlined,
 } from '@ant-design/icons';
 import { TransparentButton } from '@components/Common';
-import { IdTag } from '@components/Common/IdTag';
 import { useCardWidth } from '@hooks/useCardWidth';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
@@ -42,10 +41,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActiveExtendedTagSwitch, ExtendedTagsFilterBar } from './ExtendedTagsFilterBar';
 import { ActiveFeatureSwitch, FeaturesFilterBar } from './FeaturesFilterBar';
 import { FEATURES_BY_GROUP } from './options';
-import { PromptBuilder, PromptButton } from './PromptBuilder';
 import { SuspectLabelTransformEditorModal } from './SuspectCard';
+import {
+  SuspectCopyMessageButton,
+  SuspectCopyMessageEditor,
+  useSuspectCopyMessage,
+} from './SuspectCopyMessage';
 import { SuspectDrawer } from './SuspectDrawer';
 import { SuspectImageCard } from './SuspectImageCard';
+import { SuspectsDisplaySettings, useSuspectsDisplayFields } from './SuspectsDisplaySettings';
 import { useInferFieldsFromTestimonies } from './useInferFieldsFromTestimonies';
 
 type SuspectsListingProps = {
@@ -64,6 +68,14 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
   const { token } = theme.useToken();
   const lastInvalidCount = useRef<string | null>(null);
   const [view, setView] = useState('cards');
+  const { visibleFields, updateFields } = useSuspectsDisplayFields();
+  const { template, updateTemplate } = useSuspectCopyMessage();
+  const showCopy = visibleFields.includes('copy');
+  const showEdit = visibleFields.includes('edit');
+  const showWarnings = visibleFields.includes('warnings');
+  const showPhysicalInfo = visibleFields.some((field) =>
+    ['gender', 'age', 'race', 'build', 'height', 'features', 'tags'].includes(field),
+  );
 
   const variant = queryParams.get('variant') ?? 'gb';
   const sortBy = queryParams.get('sortBy') ?? 'id';
@@ -110,6 +122,7 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
     }, new Set<string>());
     return Array.from(set).sort();
   }, [extendedInfo]);
+  const previewSuspect = suspects[suspectId ?? ''] ?? suspectsList[0];
 
   const updateSuspectFeature = (suspectId: string, featureId: string) => {
     const suspect = suspects[suspectId];
@@ -141,145 +154,173 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
     });
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: no need to re-create for the functions
-  const columns: TableProps<SuspectCardData>['columns'] = useMemo(() => {
-    return [
-      {
-        title: 'ID',
-        dataIndex: 'id',
-        key: 'id',
-        width: 80,
-        sorter: (a: SuspectCardData, b: SuspectCardData) => {
-          return Number(a.id.split('-').at(-1)) - Number(b.id.split('-').at(-1));
-        },
-        render: (id: string, entry: SuspectCardData) => (
-          <Flex
-            align="center"
-            gap={4}
-            vertical
-          >
-            <Flex
-              align="center"
-              gap={6}
-            >
-              <Tag>{id}</Tag>{' '}
-              {!!extendedInfo[entry.id] && (
-                <PromptButton
-                  extendedInfo={extendedInfo[entry.id]}
-                  suspect={entry}
-                />
-              )}
-            </Flex>
-            <SuspectImageCard
-              cardId={entry.id}
-              cardWidth={cardWidth / 1.5}
-              className="suspect__image"
-            />
+  const columns: NonNullable<TableProps<SuspectCardData>['columns']> = [
+    {
+      title: 'ID',
+      dataIndex: 'id',
+      key: 'id',
+      width: 80,
+      sorter: (a: SuspectCardData, b: SuspectCardData) => {
+        return Number(a.id.split('-').at(-1)) - Number(b.id.split('-').at(-1));
+      },
+      render: (id: string, entry: SuspectCardData) => (
+        <Flex
+          align="center"
+          gap={4}
+          vertical
+        >
+          <Tag>{id}</Tag>
+          <SuspectImageCard
+            cardId={entry.id}
+            cardWidth={cardWidth / 1.5}
+            className="suspect__image"
+          />
+        </Flex>
+      ),
+    },
+    {
+      title: visibleFields.includes('namePT') ? 'Name (PT)' : 'Name (EN)',
+      dataIndex: ['name', 'pt'],
+      key: 'names',
+      sorter: (a: SuspectCardData, b: SuspectCardData) => {
+        const language = visibleFields.includes('namePT') ? 'pt' : 'en';
+        return stringRemoveAccents(a.name[language].toLocaleLowerCase()).localeCompare(
+          stringRemoveAccents(b.name[language].toLocaleLowerCase()),
+        );
+      },
+      render: (_, entry: SuspectCardData) => {
+        return (
+          <Flex vertical>
+            {visibleFields.includes('namePT') && <Typography.Text>{entry.name.pt}</Typography.Text>}
+            {visibleFields.includes('nameEN') && <Typography.Text>{entry.name.en}</Typography.Text>}
           </Flex>
-        ),
+        );
       },
-      {
-        title: 'Name (PT)',
-        dataIndex: ['name', 'pt'],
-        key: 'name.pt',
-        sorter: (a: SuspectCardData, b: SuspectCardData) => {
-          return stringRemoveAccents(a.name.pt.toLocaleLowerCase()).localeCompare(
-            stringRemoveAccents(b.name.pt.toLocaleLowerCase()),
-          );
-        },
-        render: (_, entry: SuspectCardData) => {
-          return (
-            <Flex vertical>
-              <Typography.Text>{entry.name.pt}</Typography.Text>
-              <Typography.Text>{entry.name.en}</Typography.Text>
-            </Flex>
-          );
-        },
-      },
-      {
-        title: 'Gender',
-        dataIndex: 'gender',
-        key: 'gender',
-        sorter: (a: SuspectCardData, b: SuspectCardData) => a.gender.localeCompare(b.gender),
-      },
-      {
-        title: 'Age',
-        dataIndex: 'age',
-        key: 'age',
-        render: (age: number) => <Tag>{age}</Tag>,
-        sorter: (a: SuspectCardData, b: SuspectCardData) => a.age.localeCompare(b.age),
-      },
-      {
-        title: 'Race',
-        dataIndex: 'race',
-        key: 'race',
-        sorter: (a: SuspectCardData, b: SuspectCardData) => a.race.localeCompare(b.race),
-      },
-      {
-        title: 'Build',
-        dataIndex: 'build',
-        key: 'build',
-        sorter: (a: SuspectCardData, b: SuspectCardData) => a.build.localeCompare(b.build),
-      },
-      {
-        title: 'Height',
-        dataIndex: 'height',
-        key: 'height',
-        sorter: (a: SuspectCardData, b: SuspectCardData) => a.height.localeCompare(b.height),
-      },
-      {
-        title: 'Features',
-        dataIndex: 'features',
-        key: 'features',
-        sorter: (a: SuspectCardData, b: SuspectCardData) => a.features.length - b.features.length,
-        render: (features: string[], entry: SuspectCardData) => (
+    },
+    {
+      title: 'Gender',
+      dataIndex: 'gender',
+      key: 'gender',
+      sorter: (a: SuspectCardData, b: SuspectCardData) => a.gender.localeCompare(b.gender),
+    },
+    {
+      title: 'Age',
+      dataIndex: 'age',
+      key: 'age',
+      render: (age: number) => <Tag>{age}</Tag>,
+      sorter: (a: SuspectCardData, b: SuspectCardData) => a.age.localeCompare(b.age),
+    },
+    {
+      title: 'Race',
+      dataIndex: 'race',
+      key: 'race',
+      sorter: (a: SuspectCardData, b: SuspectCardData) => a.race.localeCompare(b.race),
+    },
+    {
+      title: 'Build',
+      dataIndex: 'build',
+      key: 'build',
+      sorter: (a: SuspectCardData, b: SuspectCardData) => a.build.localeCompare(b.build),
+    },
+    {
+      title: 'Height',
+      dataIndex: 'height',
+      key: 'height',
+      sorter: (a: SuspectCardData, b: SuspectCardData) => a.height.localeCompare(b.height),
+    },
+    {
+      title: 'Features',
+      dataIndex: 'features',
+      key: 'features',
+      sorter: (a: SuspectCardData, b: SuspectCardData) => a.features.length - b.features.length,
+      render: (features: string[], entry: SuspectCardData) => (
+        <Flex
+          gap={8}
+          vertical
+        >
           <Flex
             gap={8}
-            vertical
+            wrap="wrap"
           >
-            <Flex
-              gap={8}
-              wrap="wrap"
-            >
-              {features.map((feature) => (
-                <Tag key={feature}>{feature}</Tag>
-              ))}
-            </Flex>
-            {!!activeFeature && (
-              <Flex
-                className="mt-2 mb-4"
-                gap={8}
-              >
-                <Typography.Text keyboard>{activeFeature}:</Typography.Text>
-                <Switch
-                  checked={features?.includes(activeFeature)}
-                  checkedChildren={'✓'}
-                  onChange={() => updateSuspectFeature(entry.id, activeFeature)}
-                  unCheckedChildren={'✗'}
-                />
-              </Flex>
-            )}
+            {features.map((feature) => (
+              <Tag key={feature}>{feature}</Tag>
+            ))}
           </Flex>
-        ),
-      },
-      {
-        title: 'Edit',
-        dataIndex: 'id',
-        key: 'edit',
-        width: 80,
-        render: (id: string) => (
-          <Button
-            aria-label={`Edit ${id}`}
-            block
-            onClick={() => addParam('suspectId', id)}
-            size="small"
-          >
-            <EditFilled /> Edit
-          </Button>
-        ),
-      },
-    ];
-  }, [activeFeature, cardWidth]);
+          {!!activeFeature && (
+            <Flex
+              className="mt-2 mb-4"
+              gap={8}
+            >
+              <Typography.Text keyboard>{activeFeature}:</Typography.Text>
+              <Switch
+                checked={features?.includes(activeFeature)}
+                checkedChildren={'✓'}
+                onChange={() => updateSuspectFeature(entry.id, activeFeature)}
+                unCheckedChildren={'✗'}
+              />
+            </Flex>
+          )}
+        </Flex>
+      ),
+    },
+    {
+      title: showCopy || showEdit ? 'Actions' : 'Quick edit',
+      dataIndex: 'id',
+      key: 'actions',
+      width: 160,
+      render: (id: string, entry: SuspectCardData) => (
+        <Flex
+          gap={6}
+          vertical
+        >
+          {(showCopy || showEdit) && (
+            <Flex
+              className="suspects-listing__actions"
+              gap={6}
+            >
+              {showCopy && (
+                <SuspectCopyMessageButton
+                  extendedInfo={extendedInfo[id]}
+                  suspect={entry}
+                  template={template}
+                />
+              )}
+              {showEdit && (
+                <Tooltip title="Edit suspect">
+                  <Button
+                    aria-label={`Edit ${id}`}
+                    block
+                    icon={<EditFilled />}
+                    onClick={() => addParam('suspectId', id)}
+                    size="small"
+                  >
+                    Edit
+                  </Button>
+                </Tooltip>
+              )}
+            </Flex>
+          )}
+          {!visibleFields.includes('features') && (
+            <ActiveFeatureSwitch
+              activeFeature={activeFeature}
+              entry={entry}
+              updateSuspectFeature={updateSuspectFeature}
+            />
+          )}
+        </Flex>
+      ),
+    },
+  ];
+  const displayedColumns = columns.filter((column) => {
+    if (column.key === 'id') return true;
+    if (column.key === 'actions') {
+      return showCopy || showEdit || (!visibleFields.includes('features') && !!activeFeature);
+    }
+    if (column.key === 'names') {
+      return visibleFields.includes('namePT') || visibleFields.includes('nameEN');
+    }
+    return visibleFields.some((field) => field === column.key);
+  });
 
   const onInfer = useInferFieldsFromTestimonies(suspectsExtendedInfoQuery.addEntryToUpdate);
   const [inferring, setInferring] = useState(false);
@@ -326,8 +367,15 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
         />
       </Flex>
 
+      <SuspectsDisplaySettings
+        onChange={updateFields}
+        visibleFields={visibleFields}
+      />
+
       <Collapse
-        className="suspects-listing__quick-edit"
+        className={clsx('suspects-listing__quick-edit', {
+          'suspects-listing__quick-edit--sticky': !!activeFeature || !!activeTag,
+        })}
         defaultActiveKey={['quick-edit']}
         items={[
           {
@@ -360,7 +408,7 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
         items={[
           {
             key: 'tools',
-            label: 'Prompt and inference tools',
+            label: 'Copy message and inference tools',
             forceRender: true,
             children: (
               <Flex
@@ -369,7 +417,12 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
                 justify="space-between"
                 wrap
               >
-                <PromptBuilder />
+                <SuspectCopyMessageEditor
+                  onChange={updateTemplate}
+                  previewExtendedInfo={extendedInfo[previewSuspect?.id ?? '']}
+                  previewSuspect={previewSuspect}
+                  template={template}
+                />
                 <Button
                   icon={<InteractionFilled />}
                   loading={inferring}
@@ -428,116 +481,162 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
                       gap={3}
                       wrap
                     >
-                      <IdTag>{entry.id}</IdTag>{' '}
-                      <PromptButton
-                        extendedInfo={extendedEntry}
-                        suspect={entry}
-                      />{' '}
-                      {!extendedEntry.prompt && (
+                      <Tag>{entry.id}</Tag>
+                      {showWarnings && !extendedEntry.prompt && (
                         <Tooltip title="Missing prompt">
                           <MessageFilled style={{ color: 'red' }} />
                         </Tooltip>
                       )}
-                      {!entry.labelTransform ||
-                        (entry.labelTransform === '0|0' && (
-                          <Tooltip title="Missing label transform">
-                            <CodeOutlined style={{ color: 'red' }} />
-                          </Tooltip>
-                        ))}
-                      {!!extendedEntry.animal && (
+                      {showWarnings &&
+                        (!entry.labelTransform ||
+                          (entry.labelTransform === '0|0' && (
+                            <Tooltip title="Missing label transform">
+                              <CodeOutlined style={{ color: 'red' }} />
+                            </Tooltip>
+                          )))}
+                      {visibleFields.includes('animal') && !!extendedEntry.animal && (
                         <Tooltip title={`Animal: ${extendedEntry.animal}`}>
                           <GitlabFilled style={{ color: 'sandybrown' }} />
                         </Tooltip>
                       )}
-                      {!entry.age && (
+                      {showWarnings && visibleFields.includes('age') && !entry.age && (
                         <Tooltip title="Missing age">
                           <FileExclamationOutlined style={{ color: 'orange' }} />
                         </Tooltip>
                       )}
-                      {!entry.race && (
+                      {showWarnings && visibleFields.includes('race') && !entry.race && (
                         <Tooltip title="Missing race">
                           <FileExclamationOutlined style={{ color: 'orange' }} />
                         </Tooltip>
                       )}
                     </Flex>
-                    <div style={{ backgroundColor: !entry.name.pt ? 'red' : 'transparent' }}>
-                      🇧🇷 <Typography.Text copyable>{entry.name.pt}</Typography.Text>
-                    </div>
-                    <Typography.Paragraph
-                      className={clsx({ 'missing-value': !entry.persona?.pt })}
-                      ellipsis={{
-                        tooltip: entry.persona?.pt,
-                      }}
-                      italic
-                      style={{ marginBottom: 0 }}
-                      type="secondary"
-                    >
-                      <small>{entry.persona?.pt || '-'}</small>
-                    </Typography.Paragraph>
-                    <div style={{ backgroundColor: !entry.name.en ? 'red' : 'transparent' }}>
-                      🇺🇸 <Typography.Text copyable>{entry.name.en}</Typography.Text>
-                    </div>
-                    <Typography.Paragraph
-                      className={clsx({ 'missing-value': !entry.persona?.en })}
-                      ellipsis={{
-                        tooltip: entry.persona?.en,
-                      }}
-                      italic
-                      style={{ marginBottom: 0 }}
-                      type="secondary"
-                    >
-                      <small>{entry.persona?.en || '-'}</small>
-                    </Typography.Paragraph>
+                    {visibleFields.includes('namePT') && (
+                      <div
+                        style={{ backgroundColor: showWarnings && !entry.name.pt ? 'red' : 'transparent' }}
+                      >
+                        🇧🇷 <Typography.Text>{entry.name.pt}</Typography.Text>
+                      </div>
+                    )}
+                    {visibleFields.includes('personaPT') && (
+                      <Typography.Paragraph
+                        className={clsx({ 'missing-value': showWarnings && !entry.persona?.pt })}
+                        ellipsis={{
+                          tooltip: entry.persona?.pt,
+                        }}
+                        italic
+                        style={{ marginBottom: 0 }}
+                        type="secondary"
+                      >
+                        <small>{entry.persona?.pt || '-'}</small>
+                      </Typography.Paragraph>
+                    )}
+                    {visibleFields.includes('nameEN') && (
+                      <div
+                        style={{ backgroundColor: showWarnings && !entry.name.en ? 'red' : 'transparent' }}
+                      >
+                        🇺🇸 <Typography.Text>{entry.name.en}</Typography.Text>
+                      </div>
+                    )}
+                    {visibleFields.includes('personaEN') && (
+                      <Typography.Paragraph
+                        className={clsx({ 'missing-value': showWarnings && !entry.persona?.en })}
+                        ellipsis={{
+                          tooltip: entry.persona?.en,
+                        }}
+                        italic
+                        style={{ marginBottom: 0 }}
+                        type="secondary"
+                      >
+                        <small>{entry.persona?.en || '-'}</small>
+                      </Typography.Paragraph>
+                    )}
 
-                    <div
-                      className="suspect__info"
-                      style={getHeightBuildAlert(entry)}
-                    >
-                      <div>
-                        <div>
-                          {entry.gender === 'male' ? <ManOutlined /> : <WomanOutlined />} {entry.age}
-                        </div>
-                        <div>
-                          <em>{entry.race}</em>
-                        </div>
-                      </div>
+                    {showPhysicalInfo && (
                       <div
-                        className="uppercase"
-                        title={`Build: ${entry.build}`}
+                        className="suspect__info"
+                        style={showWarnings ? getHeightBuildAlert(entry) : undefined}
                       >
-                        <ColumnWidthOutlined />
-                        <br />
-                        {entry.build.charAt(0)}
+                        {visibleFields.some((field) => ['gender', 'age', 'race'].includes(field)) && (
+                          <div>
+                            {(visibleFields.includes('gender') || visibleFields.includes('age')) && (
+                              <div>
+                                {visibleFields.includes('gender') &&
+                                  (entry.gender === 'male' ? <ManOutlined /> : <WomanOutlined />)}
+                                {visibleFields.includes('age') && <> {entry.age}</>}
+                              </div>
+                            )}
+                            {visibleFields.includes('race') && (
+                              <div>
+                                <em>{entry.race}</em>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {visibleFields.includes('build') && (
+                          <div
+                            className="uppercase"
+                            title={`Build: ${entry.build}`}
+                          >
+                            <ColumnWidthOutlined />
+                            <br />
+                            {entry.build.charAt(0)}
+                          </div>
+                        )}
+                        {visibleFields.includes('height') && (
+                          <div
+                            className="uppercase"
+                            title={`Height: ${entry.height}`}
+                          >
+                            <ColumnHeightOutlined />
+                            <br />
+                            {entry.height.charAt(0)}
+                          </div>
+                        )}
+                        {visibleFields.includes('features') && (
+                          <div className={clsx({ 'missing-value': showWarnings && !entry.features?.length })}>
+                            {entry?.features?.length ?? 0} feats
+                          </div>
+                        )}
+                        {visibleFields.includes('tags') && (
+                          <div
+                            className={clsx({
+                              'missing-value': showWarnings && !extendedEntry?.tags?.length,
+                              'missing-value-alt': showWarnings && !extendedEntry?.description,
+                            })}
+                          >
+                            {extendedEntry?.tags?.length ?? 0} tags
+                          </div>
+                        )}
                       </div>
-                      <div
-                        className="uppercase"
-                        title={`Height: ${entry.height}`}
+                    )}
+                    {(showCopy || showEdit) && (
+                      <Flex
+                        className="suspects-listing__actions"
+                        gap={6}
                       >
-                        <ColumnHeightOutlined />
-                        <br />
-                        {entry.height.charAt(0)}
-                      </div>
-                      <div className={clsx({ 'missing-value': !entry.features?.length })}>
-                        {entry?.features?.length ?? 0} feats
-                      </div>
-                      <div
-                        className={clsx({
-                          'missing-value': !extendedEntry?.tags?.length,
-                          'missing-value-alt': !extendedEntry?.description,
-                        })}
-                      >
-                        {extendedEntry?.tags?.length ?? 0} tags
-                      </div>
-                    </div>
-                    <Button
-                      aria-label={`Edit ${entry.id}`}
-                      block
-                      danger={!entry?.features || entry?.features?.length < 2}
-                      onClick={() => addParam('suspectId', entry.id)}
-                      size="small"
-                    >
-                      <EditFilled /> Edit
-                    </Button>
+                        {showCopy && (
+                          <SuspectCopyMessageButton
+                            extendedInfo={extendedInfo[entry.id]}
+                            suspect={entry}
+                            template={template}
+                          />
+                        )}
+                        {showEdit && (
+                          <Tooltip title="Edit suspect">
+                            <Button
+                              aria-label={`Edit ${entry.id}`}
+                              block
+                              danger={showWarnings && (!entry?.features || entry?.features?.length < 2)}
+                              icon={<EditFilled />}
+                              onClick={() => addParam('suspectId', entry.id)}
+                              size="small"
+                            >
+                              Edit
+                            </Button>
+                          </Tooltip>
+                        )}
+                      </Flex>
+                    )}
 
                     <ActiveFeatureSwitch
                       activeFeature={activeFeature}
@@ -559,7 +658,7 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
 
         {view === 'table' && (
           <Table
-            columns={columns}
+            columns={displayedColumns}
             dataSource={suspectsList}
             pagination={false}
             rowKey="id"

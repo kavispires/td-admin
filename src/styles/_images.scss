@@ -39,7 +39,7 @@
     margin: 0;
   }
 
-  &__quick-edit {
+  &__quick-edit--sticky {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -50,7 +50,7 @@
     min-width: 0;
   }
 
-  &__prompt {
+  &__copy-message {
     flex: 1 1 320px;
     min-width: 0;
   }
@@ -95,8 +95,18 @@
     font-size: 0.85em;
   }
 
+  &__actions {
+    .ant-btn {
+      flex: 1;
+      min-width: 0;
+      padding-inline: get-unit(1);
+      column-gap: get-unit(1);
+      font-size: 12px;
+    }
+  }
+
   @media (max-width: 768px) {
-    &__quick-edit {
+    &__quick-edit--sticky {
       position: static;
     }
   }
