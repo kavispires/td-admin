@@ -1,0 +1,1 @@
+import{O as e,b as t}from"./Header-ag6t7BW5.js";import{o as n}from"./input-CRbTii4p.js";import{t as r}from"./useCopyToClipboardFunction-BaFg-1m5.js";var i=t();function a({content:t,shape:a,icon:o,size:s,...c}){let l=r();return(0,i.jsx)(n,{icon:o??(0,i.jsx)(e,{}),onClick:()=>{l(typeof t==`function`?t():t)},shape:a??`circle`,size:s??`small`,...c})}export{a as t};

@@ -1,0 +1,1 @@
+import{S as e,Z as t,b as n,j as r,t as i}from"./Header-ag6t7BW5.js";var a=n();function o(){return(0,a.jsx)(`div`,{children:`Playground Content`})}function s(){return e(`Playground`),(0,a.jsxs)(r,{children:[(0,a.jsx)(i,{title:`Playground`}),(0,a.jsx)(t,{}),(0,a.jsx)(r.Content,{className:`content`,children:(0,a.jsx)(o,{})})]})}export{s as default};

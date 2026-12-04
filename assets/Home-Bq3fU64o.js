@@ -1,0 +1,1 @@
+import{b as e,j as t,y as n}from"./Header-ag6t7BW5.js";import{r}from"./Layout-COunbBws.js";import{x as i}from"./index-BXN8HB3T.js";var a=e();function o(){return(0,a.jsx)(r,{title:`TD Admin`,children:(0,a.jsx)(t.Content,{className:`content-center`,children:(0,a.jsx)(i,{alt:`logo`,className:`home-logo`,preview:!1,src:n,width:512})})})}export{o as default};

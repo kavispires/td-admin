@@ -1,0 +1,1 @@
+function e(e,t){if(e===null)return t;let n=Number(e);return Number.isFinite(n)&&Number.isInteger(n)&&n>0?n:t}function t(e,t,n){return Math.min(e,Math.max(1,Math.ceil(n/t)))}export{t as n,e as t};

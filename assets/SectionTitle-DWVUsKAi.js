@@ -1,0 +1,1 @@
+import{D as e,b as t}from"./Header-ag6t7BW5.js";var n=t();function r({children:t,level:r,...i}){return(0,n.jsx)(e.Title,{level:r??3,...i,children:t})}export{r as t};

@@ -1,0 +1,1 @@
+import{fi as e,si as t}from"./Header-ag6t7BW5.js";function n(n){let r=null,i=t=>()=>{r=null,n.apply(void 0,e(t))},a=(...e)=>{r===null&&(r=t(i(e)))};return a.cancel=()=>{t.cancel(r),r=null},a}export{n as t};

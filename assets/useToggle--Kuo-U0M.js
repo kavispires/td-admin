@@ -1,0 +1,1 @@
+import{$i as e,Xi as t}from"./Header-ag6t7BW5.js";var n=e(t()),r=function(e,t){return typeof t==`boolean`?t:!e},i=function(e){return(0,n.useReducer)(r,e)};export{i as t};
