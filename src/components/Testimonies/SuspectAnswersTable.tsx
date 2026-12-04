@@ -2,13 +2,13 @@ import { CloudSyncOutlined, SearchOutlined } from '@ant-design/icons';
 import { DownloadButton } from '@components/Common/DownloadButton';
 import { PageContent } from '@components/Common/PageContent';
 import { SuspectImageCard } from '@components/Suspects/SuspectImageCard';
-import { useQueryParams } from '@hooks/useQueryParams';
-import { useTableExpandableRows } from '@hooks/useTableExpandableRows';
-import { useTablePagination } from '@hooks/useTablePagination';
 import type {
   TestimonyAnswers,
   useTestimoniesResource,
-} from '@pages/Libraries/Testimonies/useTestimoniesResource';
+} from '@components/Testimonies/hooks/useTestimoniesResource';
+import { useQueryParams } from '@hooks/useQueryParams';
+import { useTableExpandableRows } from '@hooks/useTableExpandableRows';
+import { useTablePagination } from '@hooks/useTablePagination';
 import type { SuspectCardData } from '@types';
 import { Button, Flex, Input, Segmented, Table, type TableProps, Tooltip, Typography } from 'antd';
 import { orderBy, sample } from 'lodash';

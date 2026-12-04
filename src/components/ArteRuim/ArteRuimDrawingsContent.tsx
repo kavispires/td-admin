@@ -1,11 +1,11 @@
-import { IdField } from '@components/Common/EditableFields';
-import { CanvasSVG } from '@components/Daily/CanvasSVG';
-import { useQueryParams } from '@hooks/useQueryParams';
 import {
   ARTIST_ID_ALIAS,
   type DrawingPerArtist,
   type useDrawingsResourceData,
-} from '@pages/Games/ArteRuim/useArteRuimDrawings';
+} from '@components/ArteRuim/hooks/useArteRuimDrawings';
+import { IdField } from '@components/Common/EditableFields';
+import { CanvasSVG } from '@components/Daily/CanvasSVG';
+import { useQueryParams } from '@hooks/useQueryParams';
 import type { DrawingData } from '@types';
 import { Flex, Table, type TableProps } from 'antd';
 import { format } from 'date-fns';

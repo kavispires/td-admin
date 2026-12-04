@@ -2,7 +2,7 @@ import { TrophyFilled } from '@ant-design/icons';
 import type {
   TestimonyAnswers,
   TestimonyAnswersValues,
-} from '@pages/Libraries/Testimonies/useTestimoniesResource';
+} from '@components/Testimonies/hooks/useTestimoniesResource';
 import type { SuspectCardData } from '@types';
 import { Button, Divider, Flex, Popover, Progress, Space, Tooltip, Typography } from 'antd';
 

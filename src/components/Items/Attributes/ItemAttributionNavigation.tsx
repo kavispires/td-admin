@@ -8,7 +8,7 @@ import {
   VerticalLeftOutlined,
   VerticalRightOutlined,
 } from '@ant-design/icons';
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { Button, Popover, Select, Space } from 'antd';
 import { useMemo } from 'react';

@@ -6,6 +6,7 @@ import type {
 import { useGetFirestoreDoc } from '@hooks/useGetFirestoreDoc';
 import { useTDResourceNonCollection } from '@hooks/useTDResource';
 import { useUpdateFirestoreDoc } from '@hooks/useUpdateFirestoreDoc';
+import { firestoreDocKey } from '@services/firestoreQueryKeys';
 import { useQueryClient } from '@tanstack/react-query';
 import { App } from 'antd';
 import { cloneDeep, isEmpty, keyBy, merge, orderBy } from 'lodash';
@@ -61,7 +62,7 @@ export function useEscapeRoomResource(): UseEscapeRoomResourceReturnType {
         title: 'tdr/escapeRoom updated',
       });
       queryClient.refetchQueries({
-        queryKey: ['firestore', 'tdr', 'escapeRoom'],
+        queryKey: firestoreDocKey('tdr', 'escapeRoom'),
       });
       setModifiedEntries({
         cards: {},

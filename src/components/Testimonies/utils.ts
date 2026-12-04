@@ -1,7 +1,7 @@
 import type {
   TestimonyAnswers,
   TestimonyAnswersValues,
-} from '@pages/Libraries/Testimonies/useTestimoniesResource';
+} from '@components/Testimonies/hooks/useTestimoniesResource';
 import type { SuspectCardData } from '@types';
 import { isEmpty } from 'lodash';
 

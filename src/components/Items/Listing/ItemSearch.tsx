@@ -1,5 +1,5 @@
 import { CloseCircleOutlined, EnvironmentOutlined } from '@ant-design/icons';
-import { useItemsContext } from '@context/ItemsContext';
+import { useItemsContext } from '@components/Items/context/ItemsContext';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemData as ItemT } from '@types';
 import { removeDuplicates } from '@utils/array';

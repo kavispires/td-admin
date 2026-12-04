@@ -1,14 +1,13 @@
 import { ClusterOutlined, RobotOutlined, TableOutlined } from '@ant-design/icons';
 import { FilterSegments } from '@components/Common';
-import { DownloadButton } from '@components/Common/DownloadButton';
-import { FirestoreConsoleWipe } from '@components/Common/FirestoreConsoleLink';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
 import { useTDResource } from '@hooks/useTDResource';
 import type { DailyDiagramItemData, DailyDiagramRuleData } from '@types';
-import { App, Divider, Flex, Typography } from 'antd';
+import { Divider, Flex, Typography } from 'antd';
 import { prepareDiagramItemsForDownload } from './prepareDiagramItemsForDownload';
 
 export function ItemsDiagramFilters({
@@ -20,23 +19,14 @@ export function ItemsDiagramFilters({
   entriesToUpdate,
   hasFirestoreData,
 }: UseResourceFirestoreDataReturnType<DailyDiagramItemData>) {
-  const { notification } = App.useApp();
   const { addParams, queryParams } = useQueryParams();
   const tdrDiagramRulesQuery = useTDResource<DailyDiagramRuleData>('daily-diagram-rules');
 
   const prepareDownload = () => {
-    try {
-      if (isDirty || isSaving || !isSuccess || !tdrDiagramRulesQuery.isSuccess) {
-        throw new Error('Diagram items and rules must be loaded and all changes saved before downloading.');
-      }
-      return prepareDiagramItemsForDownload(data, tdrDiagramRulesQuery.data);
-    } catch (error) {
-      notification.error({
-        title: 'Diagram download failed',
-        description: error instanceof Error ? error.message : String(error),
-      });
-      throw error;
+    if (isDirty || isSaving || !isSuccess || !tdrDiagramRulesQuery.isSuccess) {
+      throw new Error('Diagram items and rules must be loaded and all changes saved before downloading.');
     }
+    return prepareDiagramItemsForDownload(data, tdrDiagramRulesQuery.data);
   };
 
   return (
@@ -52,12 +42,14 @@ export function ItemsDiagramFilters({
           onSave={save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={prepareDownload}
-          disabled={isDirty || isSaving || !isSuccess || !tdrDiagramRulesQuery.isSuccess}
+          docId="diagramItems"
           fileName="daily-diagram-items.json"
           hasNewData={hasFirestoreData}
+          isDirty={isDirty}
+          isReady={isSuccess && tdrDiagramRulesQuery.isSuccess}
+          isSaving={isSaving}
         />
       </Flex>
 
@@ -94,13 +86,6 @@ export function ItemsDiagramFilters({
       >
         v2.1.0
       </Typography.Paragraph>
-
-      <FirestoreConsoleWipe
-        disabled={isDirty}
-        docId="diagramItems"
-        path="tdr"
-        queryKey={['tdr', 'diagramItems']}
-      />
     </SiderContent>
   );
 }

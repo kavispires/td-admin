@@ -12,7 +12,7 @@ import {
   FilterSwitch,
   TransparentButton,
 } from '@components/Common';
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
 import type { ItemAttributeData, ItemAttributesValuesData } from '@types';
 import { ATTRIBUTE_VALUE } from '@utils/constants';
 import { App, Button, Flex, InputNumber, Space, Typography } from 'antd';

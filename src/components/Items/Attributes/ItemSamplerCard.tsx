@@ -1,5 +1,5 @@
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
-import { useItemSampler } from '@hooks/useItemSampler';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
+import { useItemSampler } from '@components/Items/hooks/useItemSampler';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { wait } from '@utils/time';
 import { Button, Card, Divider, Empty, Flex, Modal, Space, Typography } from 'antd';

@@ -1,3 +1,4 @@
+import { firestoreDocKey } from '@services/firestoreQueryKeys';
 import { useQueryClient } from '@tanstack/react-query';
 import { deserializeFirestoreData, serializeFirestoreData } from '@utils/firestore';
 import { App } from 'antd';
@@ -71,7 +72,7 @@ export function useResourceFirestoreData<
         title: `${firestoreDataCollectionName} updated`,
       });
       queryClient.refetchQueries({
-        queryKey: ['firestore', 'tdr', firestoreDataCollectionName],
+        queryKey: firestoreDocKey('tdr', firestoreDataCollectionName),
       });
       setModifiedEntries({});
     },

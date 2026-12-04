@@ -1,7 +1,7 @@
 import { FrownOutlined, TableOutlined } from '@ant-design/icons';
 import { FilterSegments } from '@components/Common';
-import { DownloadButton } from '@components/Common/DownloadButton';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
@@ -20,6 +20,7 @@ export function ItemsDiscSetsFilters({
   entriesToUpdate,
   addEntryToUpdate,
   hasFirestoreData,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<DailyDiscSet>) {
   const { queryParams, addParams } = useQueryParams();
 
@@ -36,12 +37,14 @@ export function ItemsDiscSetsFilters({
           onSave={save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareFileForDownload(data)}
-          disabled={isDirty}
+          docId="discSets"
           fileName="daily-disc-sets.json"
           hasNewData={hasFirestoreData}
+          isDirty={isDirty}
+          isReady={isSuccess}
+          isSaving={isSaving}
         />
       </Flex>
 

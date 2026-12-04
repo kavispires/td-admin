@@ -1,11 +1,10 @@
 import { ContainerOutlined, FileTextOutlined, PlusSquareOutlined } from '@ant-design/icons';
 import { FilterSegments } from '@components/Common';
-import { DownloadButton } from '@components/Common/DownloadButton';
-import { FirestoreConsoleLink } from '@components/Common/FirestoreConsoleLink';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
+import type { UseEscapeRoomResourceReturnType } from '@components/EscapeRoom/hooks/useEscapeRoomResource';
 import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
-import type { UseEscapeRoomResourceReturnType } from '@pages/Games/EscapeRoom/useEscapeRoomResource';
 import { sortJsonKeys } from '@utils/json';
 import { Divider, Flex } from 'antd';
 import { cloneDeep, orderBy } from 'lodash';
@@ -18,6 +17,7 @@ export function EscapeRoomFilters({
   isSaving,
   entriesToUpdate,
   hasNewData,
+  isSuccess,
 }: UseEscapeRoomResourceReturnType) {
   const { queryParams, addParams } = useQueryParams();
   return (
@@ -33,17 +33,14 @@ export function EscapeRoomFilters({
           onSave={save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareFileForDownload(data)}
-          disabled={isDirty}
+          docId="escapeRoom"
           fileName="escape-room.json"
           hasNewData={hasNewData}
-        />
-
-        <FirestoreConsoleLink
-          label="Firestore"
-          path="/tdr/escapeRoom"
+          isDirty={isDirty}
+          isReady={isSuccess}
+          isSaving={isSaving}
         />
       </Flex>
 

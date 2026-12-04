@@ -1,12 +1,12 @@
 import { DataLoadingWrapper } from '@components/DataLoadingWrapper';
 import { ItemAttributionFilters } from '@components/Items/Attributes/ItemAttributionFilters';
 import { ItemAttributionPageContent } from '@components/Items/Attributes/ItemAttributionPageContent';
-import { PageLayout } from '@components/Layout';
-import { PageSider } from '@components/Layout/PageSider';
 import {
   ItemsAttributeValuesProvider,
   useItemsAttributeValuesContext,
-} from '@context/ItemsAttributeValuesContext';
+} from '@components/Items/context/ItemsAttributeValuesContext';
+import { PageLayout } from '@components/Layout';
+import { PageSider } from '@components/Layout/PageSider';
 import { Layout } from 'antd';
 
 function ItemsAttributionPage() {

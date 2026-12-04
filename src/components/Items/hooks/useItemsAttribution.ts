@@ -6,6 +6,10 @@ import {
   getNewItem,
   getNewItemAttributeValues,
 } from '@components/Items/utils';
+import { useGetFirestoreDoc } from '@hooks/useGetFirestoreDoc';
+import { useTDResource } from '@hooks/useTDResource';
+import { useUpdateFirestoreDoc } from '@hooks/useUpdateFirestoreDoc';
+import { firestoreDocKey } from '@services/firestoreQueryKeys';
 import { useQueryClient } from '@tanstack/react-query';
 import type {
   ItemAttributeData,
@@ -17,9 +21,6 @@ import { deserializeFirestoreData, serializeFirestoreData } from '@utils/firesto
 import { App } from 'antd';
 import { isEmpty, mapKeys, merge, orderBy } from 'lodash';
 import { useMemo, useState } from 'react';
-import { useGetFirestoreDoc } from './useGetFirestoreDoc';
-import { useTDResource } from './useTDResource';
-import { useUpdateFirestoreDoc } from './useUpdateFirestoreDoc';
 
 /**
  * This is to avoid new items being generated and unused just for the sake of placeholders.
@@ -55,7 +56,7 @@ export function useItemsAttribution() {
         title: 'itemsAttributeValues updated',
       });
       queryClient.refetchQueries({
-        queryKey: ['firestore', 'tdr', 'itemsAttributeValues'],
+        queryKey: firestoreDocKey('tdr', 'itemsAttributeValues'),
       });
       setModifiedAttributeValues({});
     },
@@ -143,6 +144,11 @@ export function useItemsAttribution() {
       tdrAttributesQuery.isLoading ||
       tdrItemsAttributesValuesQuery.isLoading ||
       firestoreItemsAttributeValuesQuery.isLoading,
+    isSuccess:
+      tdrItemsQuery.isSuccess &&
+      tdrAttributesQuery.isSuccess &&
+      tdrItemsAttributesValuesQuery.isSuccess &&
+      firestoreItemsAttributeValuesQuery.isSuccess,
     error:
       tdrItemsQuery.error ||
       tdrAttributesQuery.error ||

@@ -1,8 +1,8 @@
 /** biome-ignore-all lint/suspicious/noConsole: debugging purposes */
 
+import { useDrawingsResourceData } from '@components/ArteRuim/hooks/useArteRuimDrawings';
 import { useParsedHistory } from '@components/Daily/hooks/useParsedHistory';
 import { useTDResource } from '@hooks/useTDResource';
-import { useDrawingsResourceData } from '@pages/Games/ArteRuim/useArteRuimDrawings';
 import { useQuery } from '@tanstack/react-query';
 import type { ArteRuimCardData } from '@types';
 import { shuffle } from 'lodash';

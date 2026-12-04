@@ -1,10 +1,10 @@
-import { calculateSuspectAnswersData } from '@components/Testimonies/utils';
-import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
-import { useTDResource } from '@hooks/useTDResource';
 import {
   type TestimonyAnswers,
   testimoniesDeserializer,
-} from '@pages/Libraries/Testimonies/useTestimoniesResource';
+} from '@components/Testimonies/hooks/useTestimoniesResource';
+import { calculateSuspectAnswersData } from '@components/Testimonies/utils';
+import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
+import { useTDResource } from '@hooks/useTDResource';
 import type { SuspectExtendedInfoData, TestimonyStatementExtendedInfoData } from '@types';
 import { RESOURCES_NAMES } from '@utils/resources-list';
 import { useState } from 'react';

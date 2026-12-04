@@ -12,7 +12,7 @@ import { buildDailyInvestigacaoGames, type DailyInvestigacaoEntry } from './dail
 
 vi.mock('@components/Daily/hooks/useParsedHistory', () => ({}));
 vi.mock('@hooks/useTDResource', () => ({}));
-vi.mock('@pages/Libraries/Testimonies/useTestimoniesResource', () => ({}));
+vi.mock('@components/Testimonies/hooks/useTestimoniesResource', () => ({}));
 vi.mock('./debug-daily', () => ({ debugDailyStore: { state: {} } }));
 vi.mock('lodash', async (original) => (await import('./daily-builders.test-utils')).mockLodash(original));
 

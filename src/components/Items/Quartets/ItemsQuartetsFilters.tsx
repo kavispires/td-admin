@@ -1,7 +1,7 @@
 import { FrownOutlined, RobotOutlined, TableOutlined } from '@ant-design/icons';
 import { FilterSegments, FilterSwitch } from '@components/Common';
-import { DownloadButton } from '@components/Common/DownloadButton';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
@@ -20,6 +20,7 @@ export function ItemsQuartetsFilters({
   entriesToUpdate,
   addEntryToUpdate,
   hasFirestoreData,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<DailyQuartetSet>) {
   const { is, addParam, queryParams, addParams } = useQueryParams();
 
@@ -38,12 +39,14 @@ export function ItemsQuartetsFilters({
           onSave={save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareFileForDownload(data)}
-          disabled={isDirty}
+          docId="quartetSets"
           fileName="daily-quartet-sets.json"
           hasNewData={hasFirestoreData}
+          isDirty={isDirty}
+          isReady={isSuccess}
+          isSaving={isSaving}
         />
       </Flex>
 

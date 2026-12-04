@@ -1,9 +1,8 @@
 import { FilterSelect } from '@components/Common';
-import { DownloadButton } from '@components/Common/DownloadButton';
-import { FirestoreConsoleWipe } from '@components/Common/FirestoreConsoleLink';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
 import { SiderContent } from '@components/Layout';
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemAttributeData, ItemAttributesValuesData } from '@types';
 import { sortJsonKeys } from '@utils/json';
@@ -28,6 +27,7 @@ export function ItemAttributionFilters() {
     isSaving,
     attributesToUpdate,
     hasFirestoreData,
+    isSuccess,
   } = useItemsAttributeValuesContext();
 
   const { queryParams, addParam } = useQueryParams();
@@ -46,21 +46,15 @@ export function ItemAttributionFilters() {
           onSave={save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareFileForDownload(prepareItemsAttributesFileForDownload(), attributes)}
-          disabled={isDirty}
+          docId="itemsAttributeValues"
           fileName="items-attribute-values.json"
           hasNewData={hasFirestoreData}
+          isDirty={isDirty}
+          isReady={isSuccess}
+          isSaving={isSaving}
         />
-
-        <Flex justify="center">
-          <FirestoreConsoleWipe
-            docId="itemsAttributeValues"
-            path="tdr"
-            queryKey={['tdr', 'itemsAttributeValues']}
-          />
-        </Flex>
       </Flex>
       <Divider />
 

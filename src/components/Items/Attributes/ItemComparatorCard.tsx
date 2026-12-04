@@ -1,5 +1,5 @@
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
-import { type ItemMessageObject, useItemsComparator } from '@hooks/useItemsComparator';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
+import { type ItemMessageObject, useItemsComparator } from '@components/Items/hooks/useItemsComparator';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemData } from '@types';
 import { Button, Flex, Space, Table, type TableColumnsType, Typography } from 'antd';

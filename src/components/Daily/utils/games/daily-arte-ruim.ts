@@ -1,7 +1,7 @@
 /** biome-ignore-all lint/suspicious/noConsole: debugging purposes */
 
+import { useDrawingsResourceData } from '@components/ArteRuim/hooks/useArteRuimDrawings';
 import { useParsedHistory } from '@components/Daily/hooks/useParsedHistory';
-import { useDrawingsResourceData } from '@pages/Games/ArteRuim/useArteRuimDrawings';
 import { useQuery } from '@tanstack/react-query';
 import { shuffle } from 'lodash';
 import { DAILY_GAMES_KEYS } from '../constants';

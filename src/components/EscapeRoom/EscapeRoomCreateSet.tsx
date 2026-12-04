@@ -1,6 +1,6 @@
 import { CopyOutlined, EditOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
 import { PageContent } from '@components/Common/PageContent';
-import type { UseEscapeRoomResourceReturnType } from '@pages/Games/EscapeRoom/useEscapeRoomResource';
+import type { UseEscapeRoomResourceReturnType } from '@components/EscapeRoom/hooks/useEscapeRoomResource';
 import { createUUID } from '@utils/id';
 import {
   App,

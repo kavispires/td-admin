@@ -1,6 +1,6 @@
 import { FilterNumber, FilterSelect, FilterSwitch } from '@components/Common';
 import { Stat } from '@components/Common/Stat';
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { ATTRIBUTE_GROUP_VALUES } from '@utils/constants';
 import { Button, Divider, Flex, Typography } from 'antd';

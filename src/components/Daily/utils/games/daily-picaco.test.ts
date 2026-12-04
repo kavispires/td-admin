@@ -11,7 +11,7 @@ import { buildDailyPicacoGames } from './daily-picaco';
 
 vi.mock('@components/Daily/hooks/useParsedHistory', () => ({}));
 vi.mock('@hooks/useTDResource', () => ({}));
-vi.mock('@pages/Games/ArteRuim/useArteRuimDrawings', () => ({}));
+vi.mock('@components/ArteRuim/hooks/useArteRuimDrawings', () => ({}));
 vi.mock('./debug-daily', () => ({ debugDailyStore: { state: {} } }));
 vi.mock('lodash', async (original) => (await import('./daily-builders.test-utils')).mockLodash(original));
 

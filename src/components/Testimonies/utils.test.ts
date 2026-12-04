@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TestimonyAnswersValues } from '../../pages/Libraries/Testimonies/useTestimoniesResource';
+import type { TestimonyAnswersValues } from './hooks/useTestimoniesResource';
 import normalizeValues from './utils';
 
 describe('normalizeValues', () => {
