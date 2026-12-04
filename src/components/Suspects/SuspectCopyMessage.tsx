@@ -31,10 +31,7 @@ const COPY_FIELDS = [
   'mbti',
   'zodiacSign',
   'alignment',
-  'sexualOrientation',
   'ethnicity',
-  'economicClass',
-  'educationLevel',
   'tags',
 ];
 

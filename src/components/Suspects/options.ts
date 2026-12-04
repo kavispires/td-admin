@@ -107,29 +107,6 @@ export const ALIGNMENT_OPTIONS = [
   value: v,
 }));
 
-export const SEXUAL_ORIENTATION_OPTIONS = [
-  { label: 'Straight', value: 'straight' },
-  { label: 'Gay', value: 'gay' },
-  { label: 'Bisexual', value: 'bisexual' },
-  { label: 'Other', value: 'other' },
-  { label: 'Unknown', value: 'unknown' },
-];
-
-export const EDUCATION_LEVEL_OPTIONS = [
-  { label: 'None', value: 'none' },
-  { label: 'Basic', value: 'basic' },
-  { label: 'College', value: 'college' },
-  { label: 'High Education', value: 'high' },
-  { label: 'Unknown', value: 'unknown' },
-];
-
-export const ECONOMIC_CLASS_OPTIONS = [
-  { label: 'Lower', value: 'lower' },
-  { label: 'Middle', value: 'middle' },
-  { label: 'Upper', value: 'upper' },
-  { label: 'Unknown', value: 'unknown' },
-];
-
 export const FEATURES_BY_GROUP = [
   {
     title: 'Hair Length',

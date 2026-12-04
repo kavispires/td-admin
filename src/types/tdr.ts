@@ -1,6 +1,6 @@
 // ==========================================
 // TDR TYPES
-// Version: 2.3.2
+// Version: 2.3.10
 // ==========================================
 
 // ==========================================
@@ -172,6 +172,44 @@ export type BossIdeaCardData = {
    */
   disabled?: boolean;
 };
+
+/**
+ * Character Archetype
+ * Used for: character-archetypes
+ */
+export type CharacterArchetypeData = {
+  /**
+   * Unique identifier for the archetype
+   */
+  id: UID;
+  /**
+   * The name of the archetype
+   */
+  name: string;
+  /**
+   * The group the archetype belongs to
+   */
+  group: 'authority' | 'courage' | 'creativity' | 'darkness' | 'innocence' | 'love' | 'passion' | 'wisdom';
+  /**
+   * The positive aspect and description of the archetype
+   */
+  positive: {
+    aspect: string;
+    description: string;
+  };
+  /**
+   * The negative aspect and description of the archetype
+   */
+  negative: {
+    aspect: string;
+    description: string;
+  };
+  /**
+   * Flag indicating if the archetype is official
+   */
+  official: boolean;
+};
+
 /**
  * Choice Card
  * Used for: choices
@@ -1553,20 +1591,23 @@ export type SuspectExtendedInfoData = {
     | (string & NonNullable<unknown>);
   /**
    * Sexual orientation of the suspect
+   * @deprecated No longer included in suspects-extended-info.
    */
-  sexualOrientation: 'straight' | 'gay' | 'bisexual' | 'other' | (string & NonNullable<unknown>);
+  sexualOrientation?: 'straight' | 'gay' | 'bisexual' | 'other' | (string & NonNullable<unknown>);
   /**
    * Ethnicity of the suspect
    */
   ethnicity: string;
   /**
    * Economic class of the suspect
+   * @deprecated No longer included in suspects-extended-info.
    */
-  economicClass: 'lower' | 'middle' | 'upper' | (string & NonNullable<unknown>);
+  economicClass?: 'lower' | 'middle' | 'upper' | (string & NonNullable<unknown>);
   /**
    * Education level of the suspect
+   * @deprecated No longer included in suspects-extended-info.
    */
-  educationLevel: 'none' | 'basic' | 'college' | 'high' | (string & NonNullable<unknown>);
+  educationLevel?: 'none' | 'basic' | 'college' | 'high' | (string & NonNullable<unknown>);
   /**
    * Tags for the suspect (e.g. religious, athletic, artistic, drunk, gamer, foodie, etc.)
    */
