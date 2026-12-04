@@ -21,12 +21,24 @@ import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { parsePageValue } from '@utils/pagination';
 import { stringRemoveAccents } from '@utils/string';
 import { wait } from '@utils/time';
-import { App, Button, Flex, Image, Segmented, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
+import {
+  App,
+  Button,
+  Collapse,
+  Flex,
+  Image,
+  Segmented,
+  Switch,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+  theme,
+} from 'antd';
 import type { TableProps } from 'antd/lib';
 import clsx from 'clsx';
 import { orderBy } from 'lodash';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActiveExtendedInfoSwitch, ExtendedInfoFilterBar } from './ExtendedInfoFilterBar';
 import { ActiveExtendedTagSwitch, ExtendedTagsFilterBar } from './ExtendedTagsFilterBar';
 import { ActiveFeatureSwitch, FeaturesFilterBar } from './FeaturesFilterBar';
 import { FEATURES_BY_GROUP } from './options';
@@ -36,18 +48,20 @@ import { SuspectDrawer } from './SuspectDrawer';
 import { SuspectImageCard } from './SuspectImageCard';
 import { useInferFieldsFromTestimonies } from './useInferFieldsFromTestimonies';
 
-export function SuspectsListing({
-  suspectsQuery,
-  suspectsExtendedInfoQuery,
-}: {
+type SuspectsListingProps = {
+  /** Core suspect data and its existing editing actions. */
   suspectsQuery: UseResourceFirestoreDataReturnType<SuspectCardData>;
+  /** Extended suspect data and its existing editing actions. */
   suspectsExtendedInfoQuery: UseResourceFirestoreDataReturnType<SuspectExtendedInfoData>;
-}) {
+};
+
+export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: SuspectsListingProps) {
   const suspects = suspectsQuery.data ?? {};
   const extendedInfo = suspectsExtendedInfoQuery.data ?? {};
 
   const { addParam, queryParams } = useQueryParams();
   const { message } = App.useApp();
+  const { token } = theme.useToken();
   const lastInvalidCount = useRef<string | null>(null);
   const [view, setView] = useState('cards');
 
@@ -67,7 +81,6 @@ export function SuspectsListing({
     addParam('cardsPerRow', undefined, undefined, { replace: true });
   }, [addParam, cardsPerRow, message, rawCardsPerRow]);
   const activeFeature = queryParams.get('activeFeature') || '';
-  const activeExtendedInfo = queryParams.get('activeExtendedInfo') || '';
   const activeTag = queryParams.get('activeTag') || '';
   // Suspect id just to 'key' the drawer
   const suspectId = queryParams.get('suspectId');
@@ -256,11 +269,12 @@ export function SuspectsListing({
         width: 80,
         render: (id: string) => (
           <Button
+            aria-label={`Edit ${id}`}
             block
             onClick={() => addParam('suspectId', id)}
             size="small"
           >
-            <EditFilled />
+            <EditFilled /> Edit
           </Button>
         ),
       },
@@ -289,53 +303,95 @@ export function SuspectsListing({
   }, []);
 
   return (
-    <>
+    <section className="suspects-listing">
       <Flex
         align="center"
+        className="suspects-listing__header"
+        gap={12}
         justify="space-between"
+        wrap
       >
-        <Typography.Title level={2}>Total Suspects: {suspectsList.length}</Typography.Title>
+        <div>
+          <Typography.Title level={2}>Suspects</Typography.Title>
+          <Typography.Text type="secondary">{suspectsList.length} total suspects</Typography.Text>
+        </div>
         <Segmented
+          aria-label="Listing view"
           onChange={(value) => setView(value)}
           options={[
-            { value: 'cards', icon: <AppstoreOutlined /> },
-            { value: 'table', icon: <BarsOutlined /> },
+            { value: 'cards', label: 'Cards', icon: <AppstoreOutlined /> },
+            { value: 'table', label: 'Table', icon: <BarsOutlined /> },
           ]}
+          value={view}
         />
       </Flex>
 
-      <Space style={{ position: 'sticky', top: 0, background: 'black', zIndex: 1, width: '100%' }}>
-        <FeaturesFilterBar /> <ExtendedInfoFilterBar />{' '}
-        <ExtendedTagsFilterBar suspectsExtendedInfo={extendedInfo} />
-      </Space>
+      <Collapse
+        className="suspects-listing__quick-edit"
+        defaultActiveKey={['quick-edit']}
+        items={[
+          {
+            key: 'quick-edit',
+            label: 'Quick edit',
+            forceRender: true,
+            children: (
+              <>
+                <Typography.Paragraph type="secondary">
+                  Highlight a feature or tag to toggle it on each suspect. All suspects stay visible.
+                  {view === 'table' && ' Tag switches are available in Cards view.'}
+                </Typography.Paragraph>
+                <Flex
+                  align="start"
+                  gap={16}
+                  wrap
+                >
+                  <FeaturesFilterBar />
+                  <ExtendedTagsFilterBar suspectsExtendedInfo={extendedInfo} />
+                </Flex>
+              </>
+            ),
+          },
+        ]}
+        size="small"
+      />
 
-      <Flex
-        align="center"
-        className="my-2"
-        gap={8}
-        justify="space-between"
-      >
-        <PromptBuilder />
-        <Flex
-          align="center"
-          gap={8}
-        >
-          <Button
-            icon={<InteractionFilled />}
-            loading={inferring}
-            onClick={onInferForAll}
-            size="small"
-          >
-            Infer info from Testimonies
-          </Button>
-        </Flex>
-      </Flex>
+      <Collapse
+        defaultActiveKey={['tools']}
+        items={[
+          {
+            key: 'tools',
+            label: 'Prompt and inference tools',
+            forceRender: true,
+            children: (
+              <Flex
+                align="start"
+                gap={16}
+                justify="space-between"
+                wrap
+              >
+                <PromptBuilder />
+                <Button
+                  icon={<InteractionFilled />}
+                  loading={inferring}
+                  onClick={onInferForAll}
+                  size="small"
+                >
+                  Infer info from Testimonies
+                </Button>
+              </Flex>
+            ),
+          },
+        ]}
+        size="small"
+      />
       <SuspectLabelTransformEditorModal suspectsQuery={suspectsQuery} />
 
       <Image.PreviewGroup>
         {view === 'cards' && (
-          <Space
-            className="my-2"
+          <Flex
+            align="stretch"
+            className="suspects-listing__cards"
+            gap={8}
             key={variant}
             ref={ref}
             wrap
@@ -347,12 +403,20 @@ export function SuspectsListing({
                 <div
                   className="suspect"
                   key={entry.id}
-                  style={{ width: `${cardWidth}px` }}
+                  style={{
+                    width: `${cardWidth}px`,
+                    background: token.colorBgContainer,
+                    borderColor: token.colorBorderSecondary,
+                    borderRadius: token.borderRadiusLG,
+                  }}
                 >
-                  <TransparentButton onClick={() => addParam('editLabelId', entry.id)}>
+                  <TransparentButton
+                    aria-label={`Edit label placement for ${entry.id}`}
+                    onClick={() => addParam('editLabelId', entry.id)}
+                  >
                     <SuspectImageCard
                       cardId={entry.id}
-                      cardWidth={cardWidth}
+                      cardWidth={Math.max(cardWidth - 18, 1)}
                       className="suspect__image"
                       preview={false}
                     />
@@ -362,6 +426,7 @@ export function SuspectsListing({
                     <Flex
                       align="center"
                       gap={3}
+                      wrap
                     >
                       <IdTag>{entry.id}</IdTag>{' '}
                       <PromptButton
@@ -436,12 +501,18 @@ export function SuspectsListing({
                           <em>{entry.race}</em>
                         </div>
                       </div>
-                      <div className="uppercase">
+                      <div
+                        className="uppercase"
+                        title={`Build: ${entry.build}`}
+                      >
                         <ColumnWidthOutlined />
                         <br />
                         {entry.build.charAt(0)}
                       </div>
-                      <div className="uppercase">
+                      <div
+                        className="uppercase"
+                        title={`Height: ${entry.height}`}
+                      >
                         <ColumnHeightOutlined />
                         <br />
                         {entry.height.charAt(0)}
@@ -459,24 +530,19 @@ export function SuspectsListing({
                       </div>
                     </div>
                     <Button
+                      aria-label={`Edit ${entry.id}`}
                       block
                       danger={!entry?.features || entry?.features?.length < 2}
                       onClick={() => addParam('suspectId', entry.id)}
                       size="small"
                     >
-                      <EditFilled />
+                      <EditFilled /> Edit
                     </Button>
 
                     <ActiveFeatureSwitch
                       activeFeature={activeFeature}
                       entry={entry}
                       updateSuspectFeature={updateSuspectFeature}
-                    />
-
-                    <ActiveExtendedInfoSwitch
-                      activeExtendedInfo={activeExtendedInfo}
-                      addEntryToUpdate={suspectsExtendedInfoQuery.addEntryToUpdate}
-                      entry={extendedEntry}
                     />
 
                     <ActiveExtendedTagSwitch
@@ -488,7 +554,7 @@ export function SuspectsListing({
                 </div>
               );
             })}
-          </Space>
+          </Flex>
         )}
 
         {view === 'table' && (
@@ -497,6 +563,7 @@ export function SuspectsListing({
             dataSource={suspectsList}
             pagination={false}
             rowKey="id"
+            scroll={{ x: 'max-content' }}
           />
         )}
       </Image.PreviewGroup>
@@ -508,7 +575,7 @@ export function SuspectsListing({
         suspects={suspects}
         suspectsExtendedInfos={suspectsExtendedInfoQuery.data}
       />
-    </>
+    </section>
   );
 }
 

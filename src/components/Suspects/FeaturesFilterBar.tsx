@@ -25,17 +25,18 @@ export function FeaturesFilterBar() {
 
   return (
     <Flex
-      align="center"
-      className="my-2"
+      className="suspects-listing__highlight"
       gap={8}
+      vertical
     >
-      <Typography.Text>Feature Highlight:</Typography.Text>{' '}
+      <Typography.Text strong>Feature Highlight</Typography.Text>
       <Select
         allowClear
+        aria-label="Feature Highlight"
         onChange={(value) => addParam('activeFeature', value)}
         options={flatFeatures}
         size="small"
-        style={{ width: 275 }}
+        style={{ width: '100%' }}
         value={queryParams.get('activeFeature') || undefined}
       />
     </Flex>
@@ -57,11 +58,14 @@ export function ActiveFeatureSwitch({
 
   return (
     <Flex
-      className="mt-2 mb-4"
+      align="center"
+      className="suspects-listing__toggle"
       gap={8}
+      wrap
     >
       <Typography.Text keyboard>{activeFeature}:</Typography.Text>
       <Switch
+        aria-label={`${activeFeature} for ${entry.id}`}
         checked={entry.features?.includes(activeFeature)}
         checkedChildren={'✓'}
         onChange={() => updateSuspectFeature(entry.id, activeFeature)}
