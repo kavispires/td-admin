@@ -10,14 +10,15 @@ export function useGenerativeContent(
   options?: Omit<UseMutationOptions<string, Error, string, unknown>, 'mutationFn'>,
 ) {
   return useMutation<string, Error, string>({
-    mutationFn: (prompt: string) => {
+    ...options,
+    mutationFn: async (prompt: string) => {
       try {
-        return fetchGenerativeContent(prompt);
+        return await fetchGenerativeContent(prompt);
       } catch (error) {
-        console.error('Error fetching generative content:', error);
-        throw error instanceof Error ? error : new Error('Unknown error');
+        throw error instanceof Error
+          ? error
+          : new Error(typeof error === 'string' ? error : 'AI request failed');
       }
     },
-    ...options,
   });
 }

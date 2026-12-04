@@ -108,6 +108,7 @@ export function ImageCardsDescriptorTable({
   addEntryToUpdate,
   firestoreData,
   entriesToUpdate,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<ImageCardDescriptorData>) {
   const { addParam, queryParams } = useQueryParams();
   const { message } = App.useApp();
@@ -446,7 +447,11 @@ export function ImageCardsDescriptorTable({
     [data, language],
   );
 
-  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: rows.length,
+    showQuickJumper: true,
+    isReady: isSuccess,
+  });
 
   return (
     <PageContent className="image-cards-descriptor-table-wrapper">

@@ -11,12 +11,12 @@ import { isEmpty } from 'lodash';
 function Suspects() {
   const suspectsQuery = useResourceFirestoreData<SuspectCardData>({
     tdrResourceName: 'suspects',
-    firestoreDataCollectionName: 'suspects',
+    firestoreDocId: 'suspects',
     serialize: true,
   });
   const suspectsExtendedInfoQuery = useResourceFirestoreData<SuspectExtendedInfoData>({
     tdrResourceName: 'suspects-extended-info',
-    firestoreDataCollectionName: 'suspectsExtendedInfo',
+    firestoreDocId: 'suspectsExtendedInfo',
     serialize: true,
   });
 

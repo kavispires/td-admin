@@ -16,6 +16,8 @@ export type CrimesHediondosContentProps = {
 };
 
 export type CrimesHediondosInnerContentProps = {
+  /** Whether the card results have finished loading. */
+  isReady: boolean;
   rows: CrimesHediondosCardData[];
   onUpdateCard: (card: CrimesHediondosCardData) => void;
 };
@@ -53,6 +55,12 @@ export function CrimesHediondosContent({
       {(is('display', 'cards') || !queryParams.has('display')) && (
         <CrimeTableContent
           evidence={Object.values(evidenceQuery.data)}
+          isReady={
+            weaponsQuery.isSuccess &&
+            evidenceQuery.isSuccess &&
+            locationsQuery.isSuccess &&
+            victimsQuery.isSuccess
+          }
           locations={Object.values(locationsQuery.data)}
           onUpdateCard={onUpdateCard}
           rows={rows}

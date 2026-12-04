@@ -90,7 +90,7 @@ export function TestimoniesFilters({
             data={async () =>
               prepareTestimoniesForDownload(
                 data,
-                await getDocQueryFunction<Dictionary<string>>('data', 'testimonies')(),
+                (await getDocQueryFunction<Dictionary<string>>('data', 'testimonies')()) ?? {},
                 wipeIds,
               )
             }

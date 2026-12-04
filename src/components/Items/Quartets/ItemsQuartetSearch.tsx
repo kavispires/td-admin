@@ -28,6 +28,7 @@ export function ItemsQuartetSearch({
       {!!activeQuartet && (
         <ItemsQuartetsTable
           addEntryToUpdate={addEntryToUpdate}
+          hidePagination
           rows={[activeQuartet]}
         />
       )}

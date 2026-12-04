@@ -7,6 +7,8 @@ import { useMemo } from 'react';
 import { ItemGroupsCard } from './ItemGroupsCard';
 
 type ItemsGroupsTablesProps = {
+  /** Whether items and their groups have finished loading. */
+  isReady: boolean;
   items: Dictionary<ItemT>;
   grousByItem: Record<string, string[]>;
   groupsTypeahead: { value: string; label: string }[];
@@ -16,6 +18,7 @@ type ItemsGroupsTablesProps = {
 };
 
 export function ItemsGroupsByItemTable({
+  isReady,
   items,
   grousByItem,
   groupsTypeahead,
@@ -29,7 +32,7 @@ export function ItemsGroupsByItemTable({
     [items, grousByItem, showOnlyEmpty],
   );
 
-  const { page, pagination } = useGridPagination({ data });
+  const { page, pagination } = useGridPagination({ data, isReady });
 
   return (
     <>

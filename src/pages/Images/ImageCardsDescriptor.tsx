@@ -11,7 +11,7 @@ import { isEmpty } from 'lodash';
 export function ImageCardsDescriptor() {
   const imageCardsQuery = useResourceFirestoreData<ImageCardDescriptorData>({
     tdrResourceName: 'image-cards',
-    firestoreDataCollectionName: 'imageCards',
+    firestoreDocId: 'imageCards',
     serialize: true,
   });
   return (

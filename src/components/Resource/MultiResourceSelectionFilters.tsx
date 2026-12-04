@@ -4,7 +4,6 @@ import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { DUAL_LANGUAGE_RESOURCES } from '@utils/resources-list';
 import { Badge, Button, Divider, Form, Select, Space, Tag, Typography } from 'antd';
-import { useState } from 'react';
 
 type MultiResourceSelectionFiltersProps = {
   /**
@@ -19,7 +18,6 @@ type MultiResourceSelectionFiltersProps = {
 
 type FormValues = {
   resourceName: string;
-  language: string;
 };
 
 /**
@@ -35,9 +33,7 @@ export function MultiResourceSelectionFilters({
 
   // Parse selected resources from query params (comma-separated)
   const selectedResourcesParam = queryParams.get('resources') ?? '';
-  const [selectedResources, setSelectedResources] = useState<string[]>(
-    selectedResourcesParam ? selectedResourcesParam.split(',').filter(Boolean) : [],
-  );
+  const selectedResources = selectedResourcesParam ? selectedResourcesParam.split(',') : [];
 
   const currentLanguage = queryParams.get('language') ?? 'pt';
   const dualLanguageResources = DUAL_LANGUAGE_RESOURCES as readonly string[];
@@ -51,17 +47,13 @@ export function MultiResourceSelectionFilters({
     }
 
     if (selectedResources.length >= maxResources) {
-      alert(`You can only select up to ${maxResources} resources`);
       return;
     }
 
     const newSelected = [...selectedResources, v.resourceName];
-    setSelectedResources(newSelected);
-
-    // Update query params
     addParams({
       resources: newSelected.join(','),
-      language: v.language || currentLanguage,
+      language: currentLanguage,
     });
 
     // Reset form
@@ -70,14 +62,10 @@ export function MultiResourceSelectionFilters({
 
   const handleRemoveResource = (resourceName: string) => {
     const newSelected = selectedResources.filter((r) => r !== resourceName);
-    setSelectedResources(newSelected);
-
-    // Update query params
     addParam('resources', newSelected.join(','));
   };
 
   const handleClearAll = () => {
-    setSelectedResources([]);
     addParam('resources', '');
   };
 
@@ -102,11 +90,11 @@ export function MultiResourceSelectionFilters({
           direction="vertical"
           style={{ width: '100%', marginBottom: 12 }}
         >
-          {selectedResources.map((resource) => (
+          {selectedResources.map((resource, index) => (
             <Tag
               closable
               color="blue"
-              key={resource}
+              key={`${resource}-${index}`}
               onClose={() => handleRemoveResource(resource)}
               style={{ width: '100%', marginRight: 0 }}
             >
@@ -141,7 +129,6 @@ export function MultiResourceSelectionFilters({
         form={form}
         initialValues={{
           resourceName: '',
-          language: currentLanguage,
         }}
         layout="vertical"
         onFinish={handleAddResource}
@@ -161,10 +148,7 @@ export function MultiResourceSelectionFilters({
           />
         </Form.Item>
 
-        <Form.Item
-          label="Language"
-          name="language"
-        >
+        <Form.Item label="Language">
           <LanguageToggle
             disabled={!requiresLanguage}
             onChange={handleLanguageChange}

@@ -16,7 +16,11 @@ function orderSets(givenSets: DailyDiscSet[]): DailyDiscSet[] {
 export function ItemsDiscSetsListing({
   data,
   addEntryToUpdate,
-}: Pick<UseResourceFirestoreDataReturnType<DailyDiscSet>, 'data' | 'addEntryToUpdate'>) {
+  isReady,
+}: Pick<UseResourceFirestoreDataReturnType<DailyDiscSet>, 'data' | 'addEntryToUpdate'> & {
+  /** Whether the disc-set result has finished loading. */
+  isReady: boolean;
+}) {
   const sets = useMemo(() => orderSets(Object.values(data)), [data]);
   const completeSetsCount = useMemo(() => sets.filter((s) => s.itemsIds.length >= 20).length, [sets]);
 
@@ -31,6 +35,7 @@ export function ItemsDiscSetsListing({
       </Typography.Title>
       <ItemsDiscSetsTable
         addEntryToUpdate={addEntryToUpdate}
+        isReady={isReady}
         rows={sets}
       />
     </Space>

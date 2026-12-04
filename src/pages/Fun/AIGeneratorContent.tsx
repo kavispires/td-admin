@@ -1,11 +1,26 @@
 import { useGenerativeContent } from '@hooks/useGenerativeContent';
 import ReactJsonView from '@microlink/react-json-view';
 import { Alert, Button, Input, Space } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 export function AIGeneratorContent() {
   const [prompt, setPrompt] = useState('What is the capital of France?');
   const { data, isPending, isError, error, mutate } = useGenerativeContent();
+  const parsed = useMemo(() => {
+    if (!data) return { value: null, error: null };
+    try {
+      const value: unknown = JSON.parse(data);
+      if (value === null || typeof value !== 'object') {
+        throw new Error('Expected the AI response to be a JSON object or array');
+      }
+      return { value, error: null };
+    } catch (parseError) {
+      return {
+        value: null,
+        error: parseError instanceof Error ? parseError.message : 'Invalid JSON response',
+      };
+    }
+  }, [data]);
 
   return (
     <Space
@@ -25,17 +40,17 @@ export function AIGeneratorContent() {
         Fetch AI Response
       </Button>
 
-      {isError && (
+      {(isError || parsed.error) && (
         <Alert
-          description={error?.message}
+          description={error?.message ?? parsed.error}
           title="AI Error"
           type="error"
         />
       )}
 
-      {data && (
+      {parsed.value && (
         <ReactJsonView
-          src={JSON.parse(data) ?? {}}
+          src={parsed.value}
           theme="twilight"
         />
       )}

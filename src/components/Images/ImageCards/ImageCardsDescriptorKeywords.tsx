@@ -19,6 +19,7 @@ type KeywordGroup = {
 
 export function ImageCardsDescriptorKeywords({
   data,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<ImageCardDescriptorData>) {
   const { queryParams } = useQueryParams();
   const language = (queryParams.get('language') || 'en') as Language;
@@ -98,7 +99,11 @@ export function ImageCardsDescriptorKeywords({
     [data, language],
   );
 
-  const paginationProps = useTablePagination({ total: groupedByKeywordsRows.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: groupedByKeywordsRows.length,
+    showQuickJumper: true,
+    isReady: isSuccess,
+  });
 
   return (
     <PageContent className="image-cards-descriptor-table-wrapper">

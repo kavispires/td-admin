@@ -13,6 +13,7 @@ import { ItemsGroupsSearch } from './ItemsGroupsSearch';
 export function ItemsGroupsSubPages({
   data,
   addEntryToUpdate,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<ItemGroupData>) {
   const { is, queryParams } = useQueryParams();
   const itemsTypeaheadQuery = useTDResource<ItemT>('items');
@@ -106,6 +107,7 @@ export function ItemsGroupsSubPages({
           <ItemsGroupsByGroupTable
             groupsTypeahead={groupsTypeahead}
             grousByItem={grousByItem}
+            isReady={isSuccess}
             items={itemsTypeaheadQuery.data}
             onUpdateGroupItems={onUpdateGroupItems}
             onUpdateItemGroups={onUpdateItemGroups}
@@ -118,6 +120,7 @@ export function ItemsGroupsSubPages({
         <ItemsGroupsByItemTable
           groupsTypeahead={groupsTypeahead}
           grousByItem={grousByItem}
+          isReady={isSuccess && itemsTypeaheadQuery.isSuccess}
           items={itemsTypeaheadQuery.data}
           onUpdateGroupItems={onUpdateGroupItems}
           onUpdateItemGroups={onUpdateItemGroups}

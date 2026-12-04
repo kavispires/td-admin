@@ -1,7 +1,6 @@
 import type { TableProps } from 'antd';
-import { useCallback, useMemo } from 'react';
-import { usePrevious } from 'react-use';
-import { useQueryParams } from './useQueryParams';
+import { useMemo } from 'react';
+import { usePaginationQueryParams } from './usePaginationQueryParams';
 
 /**
  * Options for configuring table pagination.
@@ -31,6 +30,8 @@ type UsePaginationOptions<TData> = {
    * The value that triggers the reset of the pagination.
    */
   resetter?: string;
+  /** Whether the complete result is available, rather than a loading placeholder. */
+  isReady?: boolean;
 };
 
 export function useGridPagination<TData>({
@@ -40,14 +41,23 @@ export function useGridPagination<TData>({
   defaultPageSize = 64,
   pageSizeOptions = [16, 32, 64, 128],
   resetter,
+  isReady = true,
 }: UsePaginationOptions<TData>): {
   page: TData[];
   pagination: TableProps['pagination'];
 } {
-  const { queryParams, addParam } = useQueryParams();
-  const currentPage = Number(queryParams.get(`${prefix}page`) ?? String(defaultCurrent));
-  const pageSize = Number(queryParams.get(`${prefix}pageSize`) ?? String(defaultPageSize));
-  const previous = usePrevious(resetter);
+  const {
+    current: currentPage,
+    pageSize,
+    onChange,
+  } = usePaginationQueryParams({
+    prefix,
+    defaultCurrent,
+    defaultPageSize,
+    total: data.length,
+    isReady,
+    resetter,
+  });
 
   const page = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -55,31 +65,12 @@ export function useGridPagination<TData>({
     return data.slice(start, end);
   }, [currentPage, pageSize, data]);
 
-  const onChange = useCallback(
-    (page: number) => {
-      addParam(`${prefix}page`, page.toString(), String(defaultCurrent));
-    },
-    [addParam, prefix, defaultCurrent],
-  );
-
-  const onShowSizeChange = useCallback(
-    (_: number, size: number) => {
-      addParam(`${prefix}pageSize`, size.toString(), String(defaultPageSize));
-    },
-    [addParam, prefix, defaultPageSize],
-  );
-
-  if (resetter !== previous) {
-    onChange(defaultCurrent);
-  }
-
   return {
     page,
     pagination: {
       current: currentPage,
       pageSize,
       onChange,
-      onShowSizeChange,
       defaultCurrent,
       defaultPageSize,
       pageSizeOptions,

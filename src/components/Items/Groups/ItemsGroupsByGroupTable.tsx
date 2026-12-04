@@ -26,6 +26,10 @@ import { AddItemFlow } from './AddItemFlow';
 import { ItemGroupsCard } from './ItemGroupsCard';
 
 type ItemsGroupsTablesProps = {
+  /** Whether rows represent a completed result. */
+  isReady?: boolean;
+  /** Disable pagination for embedded single-group previews. */
+  hidePagination?: boolean;
   rows: ItemGroupData[];
   items: Dictionary<ItemT>;
   grousByItem: Record<string, string[]>;
@@ -36,6 +40,8 @@ type ItemsGroupsTablesProps = {
 };
 
 export function ItemsGroupsByGroupTable({
+  isReady = true,
+  hidePagination,
   rows,
   items,
   grousByItem,
@@ -62,6 +68,7 @@ export function ItemsGroupsByGroupTable({
   const itemRefsMap = useRef<Dictionary<Dictionary<HTMLElement | null>>>({});
 
   const paginationProps = useTablePagination({
+    isReady: isReady && !hidePagination,
     showQuickJumper: true,
     total: rows.length,
   });
@@ -371,7 +378,7 @@ export function ItemsGroupsByGroupTable({
         columns={columns}
         dataSource={rows}
         expandable={expandableProps}
-        pagination={paginationProps}
+        pagination={hidePagination ? false : paginationProps}
         rowKey="id"
       />
       <Drawer

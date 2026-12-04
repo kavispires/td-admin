@@ -29,6 +29,7 @@ export function ItemsDiscSetsSearch({
       {!!activeDiscSet && (
         <ItemsDiscSetsTable
           addEntryToUpdate={addEntryToUpdate}
+          hidePagination
           rows={[activeDiscSet]}
         />
       )}

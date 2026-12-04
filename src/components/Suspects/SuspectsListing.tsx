@@ -18,13 +18,14 @@ import { useCardWidth } from '@hooks/useCardWidth';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
+import { parsePageValue } from '@utils/pagination';
 import { stringRemoveAccents } from '@utils/string';
 import { wait } from '@utils/time';
-import { Button, Flex, Image, Segmented, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
+import { App, Button, Flex, Image, Segmented, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
 import type { TableProps } from 'antd/lib';
 import clsx from 'clsx';
 import { orderBy } from 'lodash';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActiveExtendedInfoSwitch, ExtendedInfoFilterBar } from './ExtendedInfoFilterBar';
 import { ActiveExtendedTagSwitch, ExtendedTagsFilterBar } from './ExtendedTagsFilterBar';
 import { ActiveFeatureSwitch, FeaturesFilterBar } from './FeaturesFilterBar';
@@ -46,11 +47,25 @@ export function SuspectsListing({
   const extendedInfo = suspectsExtendedInfoQuery.data ?? {};
 
   const { addParam, queryParams } = useQueryParams();
+  const { message } = App.useApp();
+  const lastInvalidCount = useRef<string | null>(null);
   const [view, setView] = useState('cards');
 
   const variant = queryParams.get('variant') ?? 'gb';
   const sortBy = queryParams.get('sortBy') ?? 'id';
-  const cardsPerRow = Number(queryParams.get('cardsPerRow')) || 10;
+  const rawCardsPerRow = queryParams.get('cardsPerRow');
+  const cardsPerRow = parsePageValue(rawCardsPerRow, 10);
+  useEffect(() => {
+    if (rawCardsPerRow === null || Number(rawCardsPerRow) === cardsPerRow) {
+      lastInvalidCount.current = null;
+      return;
+    }
+    if (lastInvalidCount.current !== rawCardsPerRow) {
+      lastInvalidCount.current = rawCardsPerRow;
+      void message.warning('Invalid cards per row in the URL was reset to 10.');
+    }
+    addParam('cardsPerRow', undefined, undefined, { replace: true });
+  }, [addParam, cardsPerRow, message, rawCardsPerRow]);
   const activeFeature = queryParams.get('activeFeature') || '';
   const activeExtendedInfo = queryParams.get('activeExtendedInfo') || '';
   const activeTag = queryParams.get('activeTag') || '';

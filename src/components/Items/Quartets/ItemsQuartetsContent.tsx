@@ -9,6 +9,7 @@ import { ItemsQuartetsTable } from './ItemsQuartetsTable';
 export function ItemsQuartetsContent({
   data,
   addEntryToUpdate,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<DailyQuartetSet>) {
   const { is } = useQueryParams();
   const showOnlyEmpty = is('emptyOnly');
@@ -33,6 +34,7 @@ export function ItemsQuartetsContent({
       </Typography.Title>
       <ItemsQuartetsTable
         addEntryToUpdate={addEntryToUpdate}
+        isReady={isSuccess}
         rows={rows}
       />
     </Space>

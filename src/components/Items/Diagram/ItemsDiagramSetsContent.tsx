@@ -22,6 +22,7 @@ const getSingleWordAlias = (aliases: string[]) => {
 export function ItemsDiagramSetsContent({
   data,
   addEntryToUpdate,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<DailyDiagramItemData>) {
   const [ref, { width: containerWidth }] = useMeasure<HTMLDivElement>();
   const tdrItemsQuery = useTDResource<ItemT>('items');
@@ -112,6 +113,7 @@ export function ItemsDiagramSetsContent({
               addEntryToUpdate={addEntryToUpdate}
               availableThings={availableThings}
               containerWidth={containerWidth}
+              isReady={isSuccess && tdrDiagramRulesQuery.isSuccess}
               rules={rules}
               setActiveThing={setActiveThing}
               things={data}
@@ -123,6 +125,7 @@ export function ItemsDiagramSetsContent({
             <RulesByThing
               addEntryToUpdate={addEntryToUpdate}
               availableThings={availableThings}
+              isReady={isSuccess}
               rules={rules}
               setActiveThing={setActiveThing}
               things={data}

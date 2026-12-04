@@ -6,6 +6,7 @@ import { Button, Form, Select } from 'antd';
 import { useState } from 'react';
 
 type ResourceSelectionFiltersProps = {
+  /** Available resources to load. */
   resourceNames: string[];
 };
 
@@ -15,7 +16,7 @@ type FormValues = {
 };
 
 export function ResourceSelectionFilters({ resourceNames }: ResourceSelectionFiltersProps) {
-  const { queryParams, addParam } = useQueryParams();
+  const { queryParams, addParams } = useQueryParams();
   const [form] = Form.useForm<FormValues>();
   const [currentResourceName, setCurrentResourceName] = useState(queryParams.get('resourceName') ?? '');
   const dualLanguageResources = DUAL_LANGUAGE_RESOURCES as readonly string[];
@@ -23,8 +24,10 @@ export function ResourceSelectionFilters({ resourceNames }: ResourceSelectionFil
   const onFinish = (v: FormValues) => {
     const isDualLanguageResource = dualLanguageResources.includes(v.resourceName);
 
-    addParam('language', isDualLanguageResource ? null : v.language);
-    addParam('resourceName', v.resourceName);
+    addParams({
+      language: isDualLanguageResource ? undefined : v.language,
+      resourceName: v.resourceName,
+    });
   };
 
   return (

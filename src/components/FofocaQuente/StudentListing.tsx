@@ -8,11 +8,12 @@ import { StudentCard } from './StudentCard';
 
 export type StudentListingProps = ReturnType<typeof useTDResource<TeenageStudentData>>;
 
-export function StudentListing({ data }: StudentListingProps) {
+export function StudentListing({ data, isSuccess }: StudentListingProps) {
   const filteredData = useFilterDataByDataFilters(data);
 
   const { page, pagination } = useGridPagination({
     data: filteredData,
+    isReady: isSuccess,
     resetter: '',
     defaultPageSize: 64,
   });

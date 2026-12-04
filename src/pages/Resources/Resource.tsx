@@ -38,7 +38,7 @@ function Resource() {
           <ResponseState
             error={error}
             hasResponseData={hasResponseData}
-            isIdle={!enabled}
+            isIdle={!enabled && !error}
             isLoading={isLoading}
           />
           <ResourceSelectionFilters resourceNames={resourceNames} />
@@ -49,7 +49,7 @@ function Resource() {
           <DataLoadingWrapper
             error={error}
             hasResponseData={hasResponseData}
-            isIdle={!enabled}
+            isIdle={!enabled && !error}
             isLoading={isLoading}
           >
             {display === 'json' && (

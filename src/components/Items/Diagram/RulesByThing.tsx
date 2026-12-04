@@ -9,6 +9,8 @@ import { AddNewThingFlow } from './AddNewThingFlow';
 import { ThingButton } from './Thing';
 
 type RulesByThingProps = {
+  /** Whether things have finished loading. */
+  isReady: boolean;
   things: UseResourceFirestoreDataReturnType<DailyDiagramItemData>['data'];
   addEntryToUpdate: UseResourceFirestoreDataReturnType<DailyDiagramItemData>['addEntryToUpdate'];
   availableThings: ItemT[];
@@ -18,6 +20,7 @@ type RulesByThingProps = {
 };
 
 export function RulesByThing({
+  isReady,
   things,
   addEntryToUpdate,
   availableThings,
@@ -28,7 +31,7 @@ export function RulesByThing({
 
   const rows = useMemo(() => Object.values(things), [things]);
 
-  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true, isReady });
 
   const columns: TableColumnsType<DailyDiagramItemData> = [
     {

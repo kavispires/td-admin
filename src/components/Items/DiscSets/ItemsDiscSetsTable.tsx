@@ -12,16 +12,29 @@ import { DiscItemsCell } from './DiscItemsCell';
 import { ItemsDiscSetExpandedRow } from './ItemsDiscSetExpandedRow';
 
 type ItemsDiscSetsTableProps = {
+  /** Whether rows represent a completed result. */
+  isReady?: boolean;
+  /** Disable pagination for embedded single-set previews. */
+  hidePagination?: boolean;
   rows: DailyDiscSet[];
   addEntryToUpdate: UseResourceFirestoreDataReturnType<DailyDiscSet>['addEntryToUpdate'];
 };
 
-export function ItemsDiscSetsTable({ rows, addEntryToUpdate }: ItemsDiscSetsTableProps) {
+export function ItemsDiscSetsTable({
+  rows,
+  addEntryToUpdate,
+  isReady = true,
+  hidePagination,
+}: ItemsDiscSetsTableProps) {
   const itemsTypeaheadQuery = useTDResource<ItemT>('items');
 
   const copyToClipboard = useCopyToClipboardFunction();
 
-  const paginationProps = useTablePagination({ total: rows.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: rows.length,
+    showQuickJumper: true,
+    isReady: isReady && !hidePagination,
+  });
 
   const columns: TableProps<DailyDiscSet>['columns'] = [
     {
@@ -81,7 +94,7 @@ export function ItemsDiscSetsTable({ rows, addEntryToUpdate }: ItemsDiscSetsTabl
       columns={columns}
       dataSource={rows}
       expandable={expandableProps}
-      pagination={paginationProps}
+      pagination={hidePagination ? false : paginationProps}
       rowKey="id"
     />
   );

@@ -71,7 +71,11 @@ export function SuspectAnswersTable({
     );
   }, [onlyAdults, answersPerSuspect, searchQuery]);
 
-  const paginationProps = useTablePagination({ total: entries.length, showQuickJumper: true });
+  const paginationProps = useTablePagination({
+    total: entries.length,
+    showQuickJumper: true,
+    isReady: isSuccess,
+  });
 
   const columns: TableProps<SuspectRow>['columns'] = [
     {

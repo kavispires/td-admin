@@ -44,6 +44,7 @@ export function ItemsGroupsSearch({
         <ItemsGroupsByGroupTable
           groupsTypeahead={groupsTypeahead}
           grousByItem={grousByItem}
+          hidePagination
           items={items}
           onUpdateGroupItems={onUpdateGroupItems}
           onUpdateItemGroups={onUpdateItemGroups}

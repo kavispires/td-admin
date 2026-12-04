@@ -50,7 +50,7 @@ export function MovieTitles() {
     }));
   }, [movieTitlesQuery.data, language, retrigger]);
 
-  const { page, pagination } = useGridPagination({ data: rows });
+  const { page, pagination } = useGridPagination({ data: rows, isReady: movieTitlesQuery.isSuccess });
 
   return (
     <PageLayout

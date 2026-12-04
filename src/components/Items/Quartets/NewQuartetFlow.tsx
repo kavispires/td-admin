@@ -87,6 +87,7 @@ export function NewQuartetFlow({ data, addEntryToUpdate }: NewQuartetFlowProps) 
             <ItemsQuartetsTable
               addEntryToUpdate={onLocalUpdate}
               expandedRowKeys={[activeQuartet.id]}
+              hidePagination
               rows={[activeQuartet]}
             />
             {similarQuartets.length > 0 && (

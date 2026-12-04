@@ -60,7 +60,7 @@ export const ItemsProvider = ({ children }: ItemsProviderProps) => {
     hasFirestoreData,
   } = useResourceFirestoreData<ItemData>({
     tdrResourceName: 'items',
-    firestoreDataCollectionName: 'items',
+    firestoreDocId: 'items',
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>

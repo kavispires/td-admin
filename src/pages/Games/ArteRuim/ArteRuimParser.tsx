@@ -25,9 +25,9 @@ export function ArteRuimParser() {
   const [duplicates, setDuplicates] = useState({});
   const property = 'text';
 
-  const { resourceName, language, isLoading, error, hasResponseData, response } = useResourceState([
-    RESOURCES_NAMES.ARTE_RUIM_CARDS,
-  ]);
+  const { resourceName, language, isLoading, error, hasResponseData, response } = useResourceState<
+    Dictionary<ArteRuimCardData>
+  >([RESOURCES_NAMES.ARTE_RUIM_CARDS]);
 
   useEffect(() => {
     if (response) {
@@ -46,7 +46,7 @@ export function ArteRuimParser() {
     if (parsedInput.at(-1) && parsedInput.at(-1).length > SEARCH_THRESHOLD) {
       const str = stringRemoveAccents(parsedInput.at(-1).trim().toLowerCase());
 
-      setSearchResults(findSimilar(str, response, property));
+      setSearchResults(findSimilar(str, response ?? {}, property));
     } else {
       setSearchResults({});
     }
@@ -123,7 +123,7 @@ export function ArteRuimParser() {
               </div>
 
               <aside className="parser-controls">
-                {Boolean(response) && <ArteRuimLevels data={response} />}
+                {response && <ArteRuimLevels data={response} />}
 
                 <SectionTitle>
                   Similar Results for Last Entry ({Object.values(searchResults).length})
@@ -139,7 +139,7 @@ export function ArteRuimParser() {
 
                 <SearchDuplicates
                   property={property}
-                  response={response}
+                  response={response ?? {}}
                 />
               </aside>
             </div>

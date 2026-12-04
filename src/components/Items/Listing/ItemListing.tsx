@@ -10,9 +10,13 @@ import { ItemCard } from './ItemCard';
 export function ItemListing() {
   const { queryParams } = useQueryParams();
   const listingType = queryParams.get('deck') ?? 'all';
-  const { listing } = useItemsContext();
+  const { listing, isSuccess } = useItemsContext();
 
-  const { page, pagination } = useGridPagination({ data: listing, resetter: listingType });
+  const { page, pagination } = useGridPagination({
+    data: listing,
+    resetter: listingType,
+    isReady: isSuccess,
+  });
 
   return (
     <>

@@ -1,5 +1,5 @@
 import type { TableProps } from 'antd';
-import { useQueryParams } from './useQueryParams';
+import { usePaginationQueryParams } from './usePaginationQueryParams';
 
 /**
  * Options for configuring table pagination.
@@ -34,6 +34,10 @@ type UseTablePaginationOptions = {
    * Whether to show the quick jumper input.
    */
   showQuickJumper?: boolean;
+  /** Whether total reflects a completed result rather than a loading placeholder. */
+  isReady?: boolean;
+  /** Changing this value after mount resets the page. */
+  resetter?: string;
 };
 
 export function useTablePagination({
@@ -43,23 +47,22 @@ export function useTablePagination({
   pageSizeOptions = [10, 20, 50, 100],
   total,
   showQuickJumper,
+  isReady = true,
+  resetter,
 }: UseTablePaginationOptions): TableProps['pagination'] {
-  const { queryParams, addParam } = useQueryParams();
-  const currentPage = Number(queryParams.get(`${prefix}page`) ?? String(defaultCurrent));
-  const pageSize = Number(queryParams.get(`${prefix}pageSize`) ?? String(defaultPageSize));
-
-  const onChange = (page: number) => {
-    addParam(`${prefix}page`, page.toString(), String(defaultCurrent));
-  };
-  const onShowSizeChange = (_: number, size: number) => {
-    addParam(`${prefix}pageSize`, size.toString(), String(defaultPageSize));
-  };
+  const { current, pageSize, onChange } = usePaginationQueryParams({
+    prefix,
+    defaultCurrent,
+    defaultPageSize,
+    total,
+    isReady,
+    resetter,
+  });
 
   return {
-    current: currentPage,
+    current,
     pageSize,
     onChange,
-    onShowSizeChange,
     defaultCurrent,
     defaultPageSize,
     pageSizeOptions,

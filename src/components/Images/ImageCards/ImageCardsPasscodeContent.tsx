@@ -37,6 +37,7 @@ function ImageCardsPasscodeTable(query: UseResourceFirestoreDataReturnType<Image
           <SetsTable
             addEntryToUpdate={query.addEntryToUpdate}
             hidePagination
+            isReady={query.isSuccess}
             sets={[query.data[searchSetId]]}
           />
           <Button

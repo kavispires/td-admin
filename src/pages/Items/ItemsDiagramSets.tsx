@@ -11,7 +11,7 @@ import { isEmpty } from 'lodash';
 export function ItemsDiagramSets() {
   const diagramData = useResourceFirestoreData<DailyDiagramItemData>({
     tdrResourceName: 'daily-diagram-items',
-    firestoreDataCollectionName: 'diagramItems',
+    firestoreDocId: 'diagramItems',
     serialize: true,
   });
 

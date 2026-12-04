@@ -41,7 +41,7 @@ export function useItemsAttribution() {
   >('tdr', 'itemsAttributeValues', {
     select: (data) =>
       deserializeItemAttributesValues({
-        itemAttributesValues: data,
+        itemAttributesValues: data ?? {},
         itemAttributes: tdrAttributesQuery.data ?? {},
       }),
   });
@@ -50,7 +50,7 @@ export function useItemsAttribution() {
     Dictionary<ItemAttributesValuesData>
   >({});
 
-  const mutation = useUpdateFirestoreDoc('tdr', 'itemsAttributeValues', {
+  const mutation = useUpdateFirestoreDoc<Dictionary<string>>('tdr', 'itemsAttributeValues', {
     onSuccess: () => {
       notification.success({
         title: 'itemsAttributeValues updated',

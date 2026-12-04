@@ -6,7 +6,7 @@ import { useUpdateFirestoreDoc } from '@hooks/useUpdateFirestoreDoc';
 import ReactJsonView from '@microlink/react-json-view';
 import { useQueryClient } from '@tanstack/react-query';
 import { sortJsonKeys } from '@utils/json';
-import { App, Button, Divider, Flex, Input, Space, Table, Tag, Typography } from 'antd';
+import { Alert, App, Button, Divider, Flex, Input, Space, Table, Tag, Typography } from 'antd';
 import { addDays, format, isValid, parseISO, subDays } from 'date-fns';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { dailyColumns } from './DailyColumns';
@@ -17,7 +17,13 @@ import { getToday } from './utils/utils';
 export function DailyDataCheck() {
   const [selectedDate, setSelectedDate] = useState(getToday);
   const [isValidDate, setIsValidDate] = useState(false);
-  const { isLoading, data, dataUpdatedAt } = useGetFirestoreDoc<DailyEntry>('diario', selectedDate, {
+  const {
+    isLoading,
+    isSuccess,
+    error: loadError,
+    data,
+    dataUpdatedAt,
+  } = useGetFirestoreDoc<DailyEntry>('diario', selectedDate, {
     enabled: !!selectedDate && isValidDate,
   });
 
@@ -110,6 +116,19 @@ export function DailyDataCheck() {
           />
         </Flex>
       </Flex>
+      {isSuccess && data === null && (
+        <Alert
+          title="No daily document found for this date"
+          type="info"
+        />
+      )}
+      {loadError && (
+        <Alert
+          description={loadError.message}
+          title="Daily document could not be loaded"
+          type="error"
+        />
+      )}
       <Table
         columns={dailyColumns}
         dataSource={rows}
@@ -140,7 +159,7 @@ export function DailyDataCheck() {
           Copy to Clipboard
         </CopyToClipboardButton>
 
-        <DataSearcher data={data} />
+        <DataSearcher data={data ?? undefined} />
       </Flex>
 
       <ReactJsonView
