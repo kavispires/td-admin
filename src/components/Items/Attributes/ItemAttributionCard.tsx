@@ -1,4 +1,4 @@
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { Affix, Button, Card, Divider, Flex, Space, Typography } from 'antd';
 import { useEffect, useMemo } from 'react';

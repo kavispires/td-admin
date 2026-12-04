@@ -1,10 +1,10 @@
 import { OpenAIOutlined } from '@ant-design/icons';
 import { FilterCheckBox, FilterSelect, FilterSwitch } from '@components/Common';
 import { DownloadButton } from '@components/Common/DownloadButton';
-import { FirestoreConsoleWipe } from '@components/Common/FirestoreConsoleLink';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
+import { useItemsContext } from '@components/Items/context/ItemsContext';
 import { SiderContent } from '@components/Layout';
-import { useItemsContext } from '@context/ItemsContext';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemData } from '@types';
 import { sortJsonKeys } from '@utils/json';
@@ -15,7 +15,8 @@ import { useMemo } from 'react';
 import { AddNewItem } from './AddNewItem';
 
 export function ItemListingFilters() {
-  const { isDirty, save, items, decks, itemsToUpdate, isSaving, hasFirestoreData } = useItemsContext();
+  const { isDirty, save, items, decks, itemsToUpdate, isSaving, hasFirestoreData, isSuccess } =
+    useItemsContext();
   const { queryParams, is, addParam } = useQueryParams();
 
   const deckOptions = useMemo(() => {
@@ -45,21 +46,15 @@ export function ItemListingFilters() {
           onSave={save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareFileForDownload(items)}
-          disabled={isDirty}
+          docId="items"
           fileName="items.json"
           hasNewData={hasFirestoreData}
+          isDirty={isDirty}
+          isReady={isSuccess}
+          isSaving={isSaving}
         />
-
-        <Flex justify="center">
-          <FirestoreConsoleWipe
-            docId="items"
-            path="tdr"
-            queryKey={['tdr', 'items']}
-          />
-        </Flex>
       </Flex>
       <Divider className="my-4" />
 

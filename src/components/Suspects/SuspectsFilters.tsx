@@ -1,8 +1,8 @@
 import { DotChartOutlined, TableOutlined } from '@ant-design/icons';
 import { FilterNumber, FilterSegments, FilterSelect } from '@components/Common';
 import { DownloadButton } from '@components/Common/DownloadButton';
-import { FirestoreConsoleWipe } from '@components/Common/FirestoreConsoleLink';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
@@ -64,21 +64,15 @@ export function SuspectsFilters({
           Save Suspects
         </SaveButton>
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareSuspectFileForDownload(suspectsQuery.data)}
-          disabled={suspectsQuery.isDirty}
+          docId="suspects"
           fileName="suspects.json"
           hasNewData={suspectsQuery.hasFirestoreData}
+          isDirty={suspectsQuery.isDirty}
+          isReady={suspectsQuery.isSuccess}
+          isSaving={suspectsQuery.isSaving}
         />
-
-        <Flex justify="center">
-          <FirestoreConsoleWipe
-            docId="suspects"
-            path="tdr"
-            queryKey={['tdr', 'suspects']}
-          />
-        </Flex>
       </Flex>
       <Divider />
       <Flex
@@ -94,21 +88,15 @@ export function SuspectsFilters({
           Save Extended
         </SaveButton>
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareExtendedInfoFileForDownload(suspectsExtendedInfoQuery.data, suspectsQuery.data)}
-          disabled={suspectsExtendedInfoQuery.isDirty}
+          docId="suspectsExtendedInfo"
           fileName="suspects-extended-info.json"
           hasNewData={suspectsExtendedInfoQuery.hasFirestoreData}
+          isDirty={suspectsExtendedInfoQuery.isDirty || suspectsQuery.isDirty}
+          isReady={suspectsExtendedInfoQuery.isSuccess && suspectsQuery.isSuccess}
+          isSaving={suspectsExtendedInfoQuery.isSaving || suspectsQuery.isSaving}
         />
-
-        <Flex justify="center">
-          <FirestoreConsoleWipe
-            docId="suspectsExtendedInfo"
-            path="tdr"
-            queryKey={['tdr', 'suspectsExtendedInfo']}
-          />
-        </Flex>
       </Flex>
       <Divider />
       <SuspectsStyleVariantSelector />

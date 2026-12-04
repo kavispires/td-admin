@@ -1,6 +1,6 @@
 import { FirestoreConsoleLink } from '@components/Common/FirestoreConsoleLink';
 import { PaginationWrapper } from '@components/Common/PaginationWrapper';
-import { useItemsContext } from '@context/ItemsContext';
+import { useItemsContext } from '@components/Items/context/ItemsContext';
 import { useGridPagination } from '@hooks/useGridPagination';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { Flex, Typography } from 'antd';

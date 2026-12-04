@@ -1,11 +1,11 @@
 import { DataLoadingWrapper } from '@components/DataLoadingWrapper';
 import { EscapeRoomContent } from '@components/EscapeRoom/EscapeRoomContent';
 import { EscapeRoomFilters } from '@components/EscapeRoom/EscapeRoomFilters';
+import { useEscapeRoomResource } from '@components/EscapeRoom/hooks/useEscapeRoomResource';
 import { PageLayout } from '@components/Layout';
 import { PageSider } from '@components/Layout/PageSider';
 import { Layout } from 'antd';
 import { isEmpty } from 'lodash';
-import { useEscapeRoomResource } from './useEscapeRoomResource';
 
 export function EscapeRoom() {
   const escapeRoomQuery = useEscapeRoomResource();

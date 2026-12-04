@@ -1,9 +1,9 @@
 import { FireFilled, SearchOutlined } from '@ant-design/icons';
-import { useQueryParams } from '@hooks/useQueryParams';
 import type {
   TestimonyAnswers,
   TestimonyAnswersValues,
-} from '@pages/Libraries/Testimonies/useTestimoniesResource';
+} from '@components/Testimonies/hooks/useTestimoniesResource';
+import { useQueryParams } from '@hooks/useQueryParams';
 import type { SuspectCardData, TestimonyStatementCardData } from '@types';
 import { Badge, Button, Flex, Input, Space, Switch, Table, Tag, Typography } from 'antd';
 import type { TableProps } from 'antd/lib';

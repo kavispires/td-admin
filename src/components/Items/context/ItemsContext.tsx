@@ -7,6 +7,7 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react';
 export type ItemsContextType = {
   items: Dictionary<ItemData>;
   isLoading: boolean;
+  isSuccess: boolean;
   error: ResponseError;
   hasResponseData: boolean;
   decksDict: Dictionary<string>;
@@ -24,6 +25,7 @@ export type ItemsContextType = {
 const ItemsContext = createContext<ItemsContextType>({
   items: {},
   isLoading: true,
+  isSuccess: false,
   error: null,
   hasResponseData: false,
   decksDict: {},
@@ -48,6 +50,7 @@ export const ItemsProvider = ({ children }: ItemsProviderProps) => {
   const {
     data: items,
     isLoading,
+    isSuccess,
     error,
     isSaving,
     save,
@@ -144,6 +147,7 @@ export const ItemsProvider = ({ children }: ItemsProviderProps) => {
         items,
         listing,
         isLoading,
+        isSuccess,
         error,
         decksDict,
         decks,

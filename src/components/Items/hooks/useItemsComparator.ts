@@ -1,9 +1,9 @@
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
 import { filterMessage, getItemAttributePriorityResponse } from '@components/Items/utils';
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
+import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemAttributesValuesData, ItemData } from '@types';
 import { keyBy, orderBy } from 'lodash';
 import { useMemo } from 'react';
-import { useQueryParams } from './useQueryParams';
 
 export type ItemMessageObject = {
   item: ItemData;

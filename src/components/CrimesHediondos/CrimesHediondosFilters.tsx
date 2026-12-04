@@ -1,7 +1,7 @@
 import { EnvironmentOutlined, SkinOutlined, TagOutlined } from '@ant-design/icons';
 import { FilterSegments, FilterSwitch } from '@components/Common';
-import { DownloadButton } from '@components/Common/DownloadButton';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { CrimeSceneTileData, CrimesHediondosCardData } from '@types';
@@ -39,15 +39,17 @@ export function CrimesHediondosFilters({
               size="middle"
             />
 
-            <DownloadButton
-              block
+            <TdrResourceExport
               data={() => prepareFileForDownload(weaponsQuery.data)}
-              disabled={weaponsQuery.isDirty}
+              docId="crimeWeapons"
               fileName="crime-weapons.json"
               hasNewData={weaponsQuery.hasFirestoreData}
+              isDirty={weaponsQuery.isDirty}
+              isReady={weaponsQuery.isSuccess}
+              isSaving={weaponsQuery.isSaving}
             >
               JSON
-            </DownloadButton>
+            </TdrResourceExport>
           </Flex>
 
           <Flex
@@ -63,15 +65,17 @@ export function CrimesHediondosFilters({
               size="middle"
             />
 
-            <DownloadButton
-              block
+            <TdrResourceExport
               data={() => prepareFileForDownload(evidenceQuery.data)}
-              disabled={evidenceQuery.isDirty}
+              docId="crimeEvidence"
               fileName="crime-evidence.json"
               hasNewData={evidenceQuery.hasFirestoreData}
+              isDirty={evidenceQuery.isDirty}
+              isReady={evidenceQuery.isSuccess}
+              isSaving={evidenceQuery.isSaving}
             >
               JSON
-            </DownloadButton>
+            </TdrResourceExport>
           </Flex>
         </Flex>
 
@@ -82,21 +86,23 @@ export function CrimesHediondosFilters({
           >
             <span>Locations</span>
             <SaveButton
-              dirt={JSON.stringify(weaponsQuery.entriesToUpdate)}
-              isDirty={weaponsQuery.isDirty}
-              isSaving={weaponsQuery.isSaving}
-              onSave={weaponsQuery.save}
+              dirt={JSON.stringify(locationsQuery.entriesToUpdate)}
+              isDirty={locationsQuery.isDirty}
+              isSaving={locationsQuery.isSaving}
+              onSave={locationsQuery.save}
               size="middle"
             />
-            <DownloadButton
-              block
+            <TdrResourceExport
               data={() => prepareFileForDownload(locationsQuery.data)}
-              disabled={weaponsQuery.isDirty}
+              docId="crimeLocations"
               fileName="crime-locations.json"
-              hasNewData={weaponsQuery.hasFirestoreData}
+              hasNewData={locationsQuery.hasFirestoreData}
+              isDirty={locationsQuery.isDirty}
+              isReady={locationsQuery.isSuccess}
+              isSaving={locationsQuery.isSaving}
             >
               JSON
-            </DownloadButton>
+            </TdrResourceExport>
           </Flex>
 
           <Flex
@@ -105,20 +111,23 @@ export function CrimesHediondosFilters({
           >
             <span>Victims</span>
             <SaveButton
-              dirt={JSON.stringify(weaponsQuery.entriesToUpdate)}
-              isDirty={weaponsQuery.isDirty}
-              isSaving={weaponsQuery.isSaving}
-              onSave={weaponsQuery.save}
+              dirt={JSON.stringify(victimsQuery.entriesToUpdate)}
+              isDirty={victimsQuery.isDirty}
+              isSaving={victimsQuery.isSaving}
+              onSave={victimsQuery.save}
               size="middle"
             />
-            <DownloadButton
+            <TdrResourceExport
               data={() => prepareFileForDownload(victimsQuery.data)}
-              disabled={weaponsQuery.isDirty}
+              docId="crimeVictims"
               fileName="crime-victims.json"
-              hasNewData={weaponsQuery.hasFirestoreData}
+              hasNewData={victimsQuery.hasFirestoreData}
+              isDirty={victimsQuery.isDirty}
+              isReady={victimsQuery.isSuccess}
+              isSaving={victimsQuery.isSaving}
             >
               JSON
-            </DownloadButton>
+            </TdrResourceExport>
           </Flex>
         </Flex>
 
@@ -130,12 +139,14 @@ export function CrimesHediondosFilters({
           onSave={scenesQuery.save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareScenesFileForDownload(scenesQuery.data)}
-          disabled={scenesQuery.isDirty}
+          docId="crimeScenes"
           fileName="crime-scenes.json"
           hasNewData={scenesQuery.hasFirestoreData}
+          isDirty={scenesQuery.isDirty}
+          isReady={scenesQuery.isSuccess}
+          isSaving={scenesQuery.isSaving}
         />
       </Flex>
       <Divider />

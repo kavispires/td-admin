@@ -1,7 +1,7 @@
 import { PageContent } from '@components/Common/PageContent';
+import type { UseEscapeRoomResourceReturnType } from '@components/EscapeRoom/hooks/useEscapeRoomResource';
 import { useTableExpandableRows } from '@hooks/useTableExpandableRows';
 import { useTablePagination } from '@hooks/useTablePagination';
-import type { UseEscapeRoomResourceReturnType } from '@pages/Games/EscapeRoom/useEscapeRoomResource';
 import { Flex, Table, Typography } from 'antd';
 import type { TableProps } from 'antd/lib';
 import type { EscapeRoomSet } from './cards/escape-room-types';

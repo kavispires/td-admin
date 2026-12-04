@@ -1,17 +1,16 @@
 import { ClusterOutlined, TableOutlined } from '@ant-design/icons';
 import { FilterSegments, FilterSwitch } from '@components/Common';
-import { DownloadButton } from '@components/Common/DownloadButton';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
 import { useTDResource } from '@hooks/useTDResource';
 import type { ItemData, ItemGroupData } from '@types';
-import { removeDuplicates, sortItemsIds } from '@utils/array';
-import { sortJsonKeys } from '@utils/json';
 import { Divider, Flex } from 'antd';
 import { cloneDeep, isEmpty, omitBy } from 'lodash';
 import { AddNewGroupFlow } from './AddNewGroupFlow';
+import { prepareItemsGroupsForDownload } from './prepareItemsGroupsForDownload';
 
 export function ItemsGroupsFilters({
   data,
@@ -21,6 +20,7 @@ export function ItemsGroupsFilters({
   entriesToUpdate,
   addEntryToUpdate,
   hasFirestoreData,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<ItemGroupData>) {
   const { queryParams, addParam, addParams, is } = useQueryParams();
   const tdrItemsQuery = useTDResource<ItemData>('items');
@@ -38,12 +38,14 @@ export function ItemsGroupsFilters({
           onSave={save}
         />
 
-        <DownloadButton
-          block
-          data={() => prepareFileForDownload(data, tdrItemsQuery.data)}
-          disabled={isDirty || isEmpty(tdrItemsQuery.data)}
+        <TdrResourceExport
+          data={() => prepareItemsGroupsForDownload(data, tdrItemsQuery.data)}
+          docId="itemsGroups"
           fileName="items-groups.json"
           hasNewData={hasFirestoreData}
+          isDirty={isDirty}
+          isReady={isSuccess && tdrItemsQuery.isSuccess && !isEmpty(tdrItemsQuery.data)}
+          isSaving={isSaving}
         />
       </Flex>
       <Divider />
@@ -84,22 +86,4 @@ export function ItemsGroupsFilters({
 
 function prepareObjectToSave(groups: Dictionary<ItemGroupData>) {
   return omitBy(cloneDeep(groups), (group) => isEmpty(group.itemsIds));
-}
-
-function prepareFileForDownload(groups: Dictionary<ItemGroupData>, items: Dictionary<ItemData>) {
-  Object.keys(groups).forEach((key) => {
-    groups[key].itemsIds = sortItemsIds(removeDuplicates(groups[key].itemsIds));
-
-    const totalItems = groups[key].itemsIds.length;
-    const nsfwCount = groups[key].itemsIds.filter((itemId) => items[itemId].nsfw).length;
-    // If more than 30% of the items are NSFW, mark the group as NSFW
-    if (nsfwCount > totalItems * 0.3) {
-      groups[key].nsfw = true;
-      console.log(
-        `😈 Group ${groups[key].name.pt} has ${nsfwCount} (${Math.round((nsfwCount / totalItems) * 100)}%) NSFW items`,
-      );
-    }
-  });
-
-  return sortJsonKeys(prepareObjectToSave(groups));
 }

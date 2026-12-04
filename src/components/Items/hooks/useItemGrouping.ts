@@ -1,8 +1,8 @@
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
+import { useQueryParams } from '@hooks/useQueryParams';
 import { ATTRIBUTE_VALUE } from '@utils/constants';
 import { orderBy } from 'lodash';
 import { useCallback, useMemo, useState } from 'react';
-import { useQueryParams } from './useQueryParams';
 
 export function useItemGrouping() {
   const {

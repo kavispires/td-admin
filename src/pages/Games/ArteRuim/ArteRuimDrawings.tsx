@@ -1,11 +1,11 @@
 import { ArteRuimDrawingsContent } from '@components/ArteRuim/ArteRuimDrawingsContent';
 import { ArteRuimDrawingsFilters } from '@components/ArteRuim/ArteRuimDrawingsFilters';
+import { useDrawingsResourceData } from '@components/ArteRuim/hooks/useArteRuimDrawings';
 import { DataLoadingWrapper } from '@components/DataLoadingWrapper';
 import { PageLayout } from '@components/Layout';
 import { PageSider } from '@components/Layout/PageSider';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { Layout } from 'antd';
-import { useDrawingsResourceData } from './useArteRuimDrawings';
 
 export function ArteRuimDrawings() {
   const { queryParams } = useQueryParams();

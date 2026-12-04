@@ -1,4 +1,4 @@
-import type { useDrawingsResourceData } from '@pages/Games/ArteRuim/useArteRuimDrawings';
+import type { useDrawingsResourceData } from '@components/ArteRuim/hooks/useArteRuimDrawings';
 import type { DrawingData, SuspectCardData, TestimonyStatementCardData } from '@types';
 import { expect, vi } from 'vitest';
 import type { ParsedDailyHistoryEntry } from '../types';

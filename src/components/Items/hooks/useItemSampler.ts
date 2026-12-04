@@ -1,8 +1,8 @@
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
+import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemAttributeData } from '@types';
 import { sample as lodashSample, shuffle } from 'lodash';
 import { useMemo, useState } from 'react';
-import { useQueryParams } from './useQueryParams';
 
 export function useItemSampler() {
   const { attributesList, availableItemIds, addAttributesToUpdate, getItemAttributeValues } =

@@ -2,12 +2,12 @@
 
 import { useParsedHistory } from '@components/Daily/hooks/useParsedHistory';
 import { getSuspectImageId } from '@components/Suspects/SuspectImageCard';
-import { countAnswersAbsoluteTotal } from '@components/Testimonies/utils';
-import { useTDResource } from '@hooks/useTDResource';
 import {
   type TestimonyAnswers,
   testimoniesDeserializer,
-} from '@pages/Libraries/Testimonies/useTestimoniesResource';
+} from '@components/Testimonies/hooks/useTestimoniesResource';
+import { countAnswersAbsoluteTotal } from '@components/Testimonies/utils';
+import { useTDResource } from '@hooks/useTDResource';
 import { useQuery } from '@tanstack/react-query';
 import type { SuspectCardData, TestimonyStatementCardData } from '@types';
 import { SEPARATOR } from '@utils/constants';

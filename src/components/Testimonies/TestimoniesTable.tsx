@@ -1,10 +1,10 @@
 import { CloudSyncOutlined, FireFilled, SearchOutlined } from '@ant-design/icons';
 import { PageContent } from '@components/Common/PageContent';
+import type { useTestimoniesResource } from '@components/Testimonies/hooks/useTestimoniesResource';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { useTableExpandableRows } from '@hooks/useTableExpandableRows';
 import { useTablePagination } from '@hooks/useTablePagination';
 import { useTDResource } from '@hooks/useTDResource';
-import type { useTestimoniesResource } from '@pages/Libraries/Testimonies/useTestimoniesResource';
 import type { TestimonyStatementCardData, TestimonyStatementExtendedInfoData } from '@types';
 import { RESOURCES_NAMES } from '@utils/resources-list';
 import {

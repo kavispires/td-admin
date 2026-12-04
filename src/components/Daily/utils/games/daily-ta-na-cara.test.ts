@@ -11,7 +11,7 @@ import { buildDailyTaNaCaraGames } from './daily-ta-na-cara';
 
 vi.mock('@components/Daily/hooks/useParsedHistory', () => ({}));
 vi.mock('@hooks/useTDResource', () => ({}));
-vi.mock('@pages/Libraries/Testimonies/useTestimoniesResource', () => ({}));
+vi.mock('@components/Testimonies/hooks/useTestimoniesResource', () => ({}));
 vi.mock('@components/Common/VirtualizationWrapper', () => ({}));
 vi.mock('@components/Images/ImageCard', () => ({}));
 vi.mock('@hooks/useQueryParams', () => ({}));

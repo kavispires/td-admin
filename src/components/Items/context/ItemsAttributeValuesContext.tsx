@@ -1,5 +1,5 @@
+import { useItemsAttribution } from '@components/Items/hooks/useItemsAttribution';
 import { getNewItem, getNewItemAttributeValues } from '@components/Items/utils';
-import { useItemsAttribution } from '@hooks/useItemsAttribution';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemAttributeData, ItemAttributesValuesData, ItemData } from '@types';
 import { sortJsonKeys } from '@utils/json';
@@ -11,6 +11,7 @@ export type ItemsAttributeValuesContextType = {
   getItem: (itemId: string) => ItemData;
   getItemAttributeValues: (itemId: string) => ItemAttributesValuesData;
   isLoading: boolean;
+  isSuccess: boolean;
   error: ResponseError;
   hasResponseData: boolean;
   isDirty: boolean;
@@ -34,6 +35,7 @@ const ItemsAttributeValuesContext = createContext<ItemsAttributeValuesContextTyp
   getItem: () => getNewItem(),
   getItemAttributeValues: () => getNewItemAttributeValues(),
   isLoading: true,
+  isSuccess: false,
   error: null,
   hasResponseData: false,
   isDirty: false,
@@ -63,6 +65,7 @@ export const ItemsAttributeValuesProvider = ({ children }: ItemsAttributeValuesP
     getItemAttributeValues,
     availableItemIds,
     isLoading,
+    isSuccess,
     error,
     isSaving,
     save,
@@ -222,6 +225,7 @@ export const ItemsAttributeValuesProvider = ({ children }: ItemsAttributeValuesP
         isLoading,
         error,
         hasResponseData: availableItemIds.length > 0 && !isEmpty(attributes),
+        isSuccess,
         isDirty,
         itemAttributeValues,
         jumpToItem,

@@ -1,6 +1,6 @@
 import { DataFilters } from '@components/Common/DataFilters';
-import { DownloadButton } from '@components/Common/DownloadButton';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import type { useResourceFirestoreData } from '@hooks/useResourceFirestoreData';
 import type { ContenderCardData } from '@types';
@@ -20,6 +20,7 @@ export function ContendersFilters({
   isSaving,
   entriesToUpdate,
   hasFirestoreData,
+  isSuccess,
 }: ContendersFiltersProps) {
   return (
     <>
@@ -35,12 +36,14 @@ export function ContendersFilters({
             onSave={save}
           />
 
-          <DownloadButton
-            block
+          <TdrResourceExport
             data={() => prepareFileForDownload(data)}
-            disabled={isDirty}
+            docId="contenders"
             fileName="contenders.json"
             hasNewData={hasFirestoreData}
+            isDirty={isDirty}
+            isReady={isSuccess}
+            isSaving={isSaving}
           />
         </Flex>
       </SiderContent>

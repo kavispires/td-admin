@@ -1,8 +1,8 @@
 import { SkinOutlined, SwapOutlined } from '@ant-design/icons';
 import { DownloadButton } from '@components/Common/DownloadButton';
 import { PopoverInfo } from '@components/Common/PopoverInfo';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
 import { AlienSign } from '@components/Sprites';
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemAttributeData, ItemAttributesValuesData } from '@types';
 import { sortJsonKeys } from '@utils/json';

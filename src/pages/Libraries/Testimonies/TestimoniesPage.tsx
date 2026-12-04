@@ -1,11 +1,11 @@
 import { DataLoadingWrapper } from '@components/DataLoadingWrapper';
 import { PageLayout } from '@components/Layout';
 import { PageSider } from '@components/Layout/PageSider';
+import { useTestimoniesResource } from '@components/Testimonies/hooks/useTestimoniesResource';
 import { TestimoniesContent } from '@components/Testimonies/TestimoniesContent';
 import { TestimoniesFilters } from '@components/Testimonies/TestimoniesFilters';
 import { Layout } from 'antd';
 import { isEmpty } from 'lodash';
-import { useTestimoniesResource } from './useTestimoniesResource';
 
 export function TestimoniesPage() {
   const testimonyResourceQuery = useTestimoniesResource();

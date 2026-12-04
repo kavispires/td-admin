@@ -1,4 +1,4 @@
-import { useItemsContext } from '@context/ItemsContext';
+import { useItemsContext } from '@components/Items/context/ItemsContext';
 import { Button, Modal } from 'antd';
 import { cloneDeep } from 'lodash';
 import { useState } from 'react';

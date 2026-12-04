@@ -1,9 +1,9 @@
 import { EditOutlined, FireFilled, RollbackOutlined, SaveOutlined } from '@ant-design/icons';
 import { LanguageFlag } from '@components/Common/LanguageFlag';
+import { useItemsContext } from '@components/Items/context/ItemsContext';
+import { useItemUpdate } from '@components/Items/hooks/useItemUpdate';
 import { Item } from '@components/Sprites';
-import { useItemsContext } from '@context/ItemsContext';
 import { useCopyToClipboardFunction } from '@hooks/useCopyToClipboardFunction';
-import { useItemUpdate } from '@hooks/useItemUpdate';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { ItemData as ItemT } from '@types';
 import { Card, Checkbox, Flex, Form, Input, Select, Space, Switch, Typography } from 'antd';

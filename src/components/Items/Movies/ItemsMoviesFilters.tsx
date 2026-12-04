@@ -1,6 +1,6 @@
 import { FilterSwitch } from '@components/Common';
-import { DownloadButton } from '@components/Common/DownloadButton';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import { useCopyToClipboardFunction } from '@hooks/useCopyToClipboardFunction';
 import { useQueryParams } from '@hooks/useQueryParams';
@@ -18,6 +18,7 @@ export function ItemsMoviesFilters({
   entriesToUpdate,
   hasFirestoreData,
   addEntryToUpdate,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<DailyMovieSet>) {
   const { is, addParam } = useQueryParams();
   return (
@@ -33,12 +34,14 @@ export function ItemsMoviesFilters({
           onSave={save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareFileForDownload(data)}
-          disabled={isDirty}
+          docId="movieSets"
           fileName="daily-movie-sets.json"
           hasNewData={hasFirestoreData}
+          isDirty={isDirty}
+          isReady={isSuccess}
+          isSaving={isSaving}
         />
       </Flex>
 

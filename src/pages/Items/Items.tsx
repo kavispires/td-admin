@@ -1,11 +1,11 @@
 import { DataLoadingWrapper } from '@components/DataLoadingWrapper';
+import { ItemsProvider, useItemsContext } from '@components/Items/context/ItemsContext';
 import { ItemListing } from '@components/Items/Listing/ItemListing';
 import { ItemListingFilters } from '@components/Items/Listing/ItemListingFilters';
 import { ItemRandomizer } from '@components/Items/Listing/ItemRandomizer';
 import { ItemSearch } from '@components/Items/Listing/ItemSearch';
 import { PageLayout } from '@components/Layout';
 import { PageSider } from '@components/Layout/PageSider';
-import { ItemsProvider, useItemsContext } from '@context/ItemsContext';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { Divider, Layout, Space } from 'antd';
 

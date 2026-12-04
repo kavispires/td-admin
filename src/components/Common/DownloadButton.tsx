@@ -1,41 +1,34 @@
 import { CheckSquareOutlined, DownOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
 import { downloadObjectAsFile } from '@utils/json';
-import { wait } from '@utils/time';
-import { Alert, Badge, Button, type ButtonProps, Cascader, Dropdown, Modal, Space, Spin } from 'antd';
-import { isEmpty } from 'lodash';
-import { useMemo, useState } from 'react';
+import { Alert, App, Badge, Button, type ButtonProps, Cascader, Dropdown, Modal, Space, Spin } from 'antd';
+import { isEmpty, mapValues, pick } from 'lodash';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+type DownloadData = PlainObject | Promise<PlainObject> | (() => PlainObject | Promise<PlainObject>);
 
 type DownloadButtonProps = {
-  /**
-   * Data to download, can be an object, a function that returns an object, or a promise that resolves to an object
-   */
-  data: PlainObject | (() => PlainObject) | Promise<PlainObject> | (() => Promise<PlainObject>);
-  /**
-   * Name of the downloaded file
-   */
+  /** Object or preparation function to resolve when downloading. */
+  data: DownloadData;
+  /** Name of the downloaded file. */
   fileName: string;
-  /**
-   * Whether there is new data available
-   */
+  /** Whether there is staged data to publish. */
   hasNewData?: boolean;
-  /**
-   * External loading state
-   */
+  /** External operation that prevents downloading. */
   loading?: boolean;
-  /**
-   * Whether the button is block-level
-   */
-  block?: boolean;
-  /**
-   * Icon to display in the button
-   */
-  icon?: React.ReactNode;
 } & Omit<ButtonProps, 'onClick' | 'loading'>;
 
-/**
- * Button to download a JSON object as a file
- */
+const resolveData = async (data: DownloadData): Promise<PlainObject> =>
+  typeof data === 'function' ? await data() : await data;
+
+function isDownloadDictionary(data: unknown): data is Dictionary<Dictionary<unknown>> {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    !Array.isArray(data) &&
+    Object.values(data).every((value) => typeof value === 'object' && value !== null && !Array.isArray(value))
+  );
+}
+
 export function DownloadButton({
   data,
   fileName,
@@ -43,56 +36,37 @@ export function DownloadButton({
   children,
   hasNewData,
   block,
-  icon,
+  disabled,
   ...props
 }: DownloadButtonProps) {
+  const { notification } = App.useApp();
   const [internalLoading, setInternalLoading] = useState(false);
-  const loading = internalLoading || externalLoading;
   const [selectiveMode, setSelectiveMode] = useState(false);
+  const downloading = useRef(false);
+  const externallyBlocked = useRef(false);
+  externallyBlocked.current = Boolean(disabled || externalLoading);
+  const loading = internalLoading || externalLoading;
+  const unavailable = Boolean(disabled || loading);
+
+  useEffect(() => {
+    if (disabled || externalLoading) setSelectiveMode(false);
+  }, [disabled, externalLoading]);
 
   const handleDownload = async () => {
+    if (externallyBlocked.current || downloading.current) return;
+    downloading.current = true;
+    setInternalLoading(true);
     try {
-      setInternalLoading(true);
-
-      // Handle all possible data types
-      let downloadData: PlainObject;
-
-      if (typeof data === 'function') {
-        const result = data();
-        if (result instanceof Promise) {
-          downloadData = await result;
-        } else {
-          downloadData = result;
-        }
-      } else if (data instanceof Promise) {
-        downloadData = await data;
-      } else {
-        downloadData = data;
-      }
-      console.log('Preparing to download data:', downloadData);
-      downloadObjectAsFile(downloadData, fileName);
+      const prepared = await resolveData(data);
+      if (!externallyBlocked.current) downloadObjectAsFile(prepared, fileName);
     } catch (error) {
-      console.error('Failed to download file:', error);
+      notification.error({
+        title: 'Download failed',
+        description: error instanceof Error ? error.message : String(error),
+      });
     } finally {
+      downloading.current = false;
       setInternalLoading(false);
-    }
-  };
-
-  const items = [
-    {
-      key: 'selective',
-      label: 'Selective Download',
-      icon: <CheckSquareOutlined />,
-    },
-  ];
-
-  const onMenuClick = ({ key }: { key: string }) => {
-    if (key === 'selective') {
-      // Implement selective download logic here
-      setSelectiveMode(true);
-    } else {
-      console.log('Regular Download clicked');
-      // handleDownload();
     }
   };
 
@@ -100,170 +74,151 @@ export function DownloadButton({
     <>
       <Space.Compact style={block ? { width: '100%' } : undefined}>
         <Button
-          disabled={loading}
-          icon={icon}
+          {...props}
+          block={block}
+          disabled={unavailable}
           loading={loading}
           onClick={handleDownload}
-          {...props}
         >
           {children ?? 'Download JSON'}
           {hasNewData && <Badge status="warning" />}
         </Button>
-        <Dropdown menu={{ items, onClick: onMenuClick }}>
+        <Dropdown
+          disabled={unavailable}
+          menu={{
+            items: [{ key: 'selective', label: 'Selective Download', icon: <CheckSquareOutlined /> }],
+            onClick: () => {
+              if (!externallyBlocked.current && !downloading.current) setSelectiveMode(true);
+            },
+          }}
+        >
           <Button
-            disabled={loading}
+            aria-label="Download options"
+            disabled={unavailable}
             icon={<DownOutlined />}
-            loading={loading}
           />
         </Dropdown>
       </Space.Compact>
-      <SelectiveModal
-        data={data}
-        fileName={fileName}
-        onClose={() => setSelectiveMode(false)}
-        open={selectiveMode}
-      />
+      {selectiveMode && (
+        <SelectiveModal
+          data={data}
+          disabled={unavailable}
+          fileName={fileName}
+          key={fileName}
+          onClose={() => setSelectiveMode(false)}
+        />
+      )}
     </>
   );
 }
 
 type SelectiveModalProps = {
-  open: boolean;
-  onClose: () => void;
-  data: PlainObject | (() => PlainObject) | Promise<PlainObject> | (() => Promise<PlainObject>);
+  /** Source captured freshly for each modal session. */
+  data: DownloadData;
+  /** Parent availability, including edits made while the modal is open. */
+  disabled: boolean;
+  /** Filename used to derive the selective export name. */
   fileName: string;
+  /** Ends the session and discards its snapshot and selection. */
+  onClose: () => void;
 };
 
-/**
- * Modal for selective download (to be implemented)
- */
-function SelectiveModal({ open, onClose, data, fileName }: SelectiveModalProps) {
-  const {
-    data: predata,
-    isLoading,
-    isRefetching,
-    isSuccess,
-    refetch,
-  } = useQuery({
-    queryKey: ['selective-download', fileName],
-    queryFn: async () => {
-      await wait(1500); // Simulate delay
-      // Handle all possible data types
-      if (typeof data === 'function') {
-        const result = data();
-        if (result instanceof Promise) {
-          return await result;
-        }
-        return result;
-      }
-      if (data instanceof Promise) {
-        return await data;
-      }
-      return data;
-    },
-    enabled: open, // Only fetch data when modal is open
-    staleTime: 30 * 1000, // Data is fresh for 30 seconds
-    gcTime: 5 * 60 * 1000, // Cache for 5 minutes
-  });
-
-  const isDictionary = useMemo(
-    () =>
-      typeof predata === 'object' &&
-      predata !== null &&
-      !Array.isArray(predata) &&
-      Object.values(predata).every(
-        (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
-      ),
-    [predata],
-  );
-
+function SelectiveModal({ data, disabled, fileName, onClose }: SelectiveModalProps) {
+  const { notification } = App.useApp();
+  const [source] = useState(() => data);
+  const [prepared, setPrepared] = useState<PlainObject>();
+  const [error, setError] = useState<string>();
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedOptions, setSelectedOptions] = useState<string[][]>([]);
-  const dictionaryOptions = useMemo(() => {
-    if (!isDictionary || !predata) return [];
 
-    // Collect all unique keys from all objects in the dictionary
-    const allKeys = new Set<string>();
-    Object.values(predata).forEach((obj) => {
-      if (typeof obj === 'object' && obj !== null) {
-        Object.keys(obj).forEach((key) => {
-          allKeys.add(key);
-        });
-      }
-    });
+  useEffect(() => {
+    let active = true;
+    resolveData(source)
+      .then((result) => {
+        if (active) setPrepared(result);
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : String(cause));
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [source]);
 
-    // Cascader expects single-level items without children for flat lists
-    return Array.from(allKeys)
+  const options = useMemo(() => {
+    if (!isDownloadDictionary(prepared)) return [];
+    return Array.from(new Set(Object.values(prepared).flatMap(Object.keys)))
       .sort()
-      .map((key) => ({
-        label: key,
-        value: key,
-      }));
-  }, [isDictionary, predata]);
+      .map((key) => ({ label: key, value: key }));
+  }, [prepared]);
 
-  const onDownloadSelectiveData = () => {
-    // Parse the predata with only the selected options
-    const selectedData = Object.entries(predata).reduce((acc: PlainObject, [dictKey, dictValue]) => {
-      const value = dictValue as PlainObject;
-      acc[dictKey] = selectedOptions.reduce((objAcc: PlainObject, path) => {
-        const key = path[0]; // Since we have a flat structure, take the first element
-        if (key in value) {
-          objAcc[key] = value[key];
-        }
-        return objAcc;
-      }, {});
-
-      return acc;
-    }, {});
-
-    const prefixFileName = fileName.split('.')[0];
-
-    downloadObjectAsFile(selectedData, `${prefixFileName}-selective.json`);
-  };
+  const canDownload =
+    !disabled &&
+    !isLoading &&
+    !error &&
+    isDownloadDictionary(prepared) &&
+    !isEmpty(prepared) &&
+    selectedOptions.length > 0;
 
   return (
     <Modal
+      okButtonProps={{ disabled: !canDownload }}
       onCancel={onClose}
-      onOk={onDownloadSelectiveData}
-      open={open}
+      onOk={() => {
+        if (!canDownload || !isDownloadDictionary(prepared)) return;
+        try {
+          const selected = mapValues(prepared, (value) =>
+            pick(
+              value,
+              selectedOptions.map(([key]) => key),
+            ),
+          );
+          downloadObjectAsFile(selected, `${fileName.split('.')[0]}-selective.json`);
+        } catch (cause) {
+          notification.error({
+            title: 'Download failed',
+            description: cause instanceof Error ? cause.message : String(cause),
+          });
+        }
+      }}
+      open
       title="Selective Download"
     >
       {isLoading && <Spin />}
-      {isSuccess && (
+      {error && (
+        <Alert
+          showIcon
+          title={error}
+          type="error"
+        />
+      )}
+      {!isLoading && !error && (
         <>
-          {/* Empty data */}
-          {isEmpty(predata) && (
+          {isEmpty(prepared) && (
             <Alert
-              action={
-                <Button
-                  key="retry"
-                  loading={isRefetching}
-                  onClick={() => refetch()}
-                  size="small"
-                >
-                  Retry
-                </Button>
-              }
-              message="No data available for selective download."
               showIcon
+              title="No data available for selective download."
               type="info"
             />
           )}
-          {/* Not dictionary */}
-          {!isDictionary && !isEmpty(predata) && (
+          {!isEmpty(prepared) && !isDownloadDictionary(prepared) && (
             <Alert
-              message="Data is not in a dictionary format to support selective download."
               showIcon
+              title="Data is not in a dictionary format to support selective download."
               type="warning"
             />
           )}
-          {/* Dictionary key selections */}
-          {isDictionary && !isEmpty(predata) && (
+          {isDownloadDictionary(prepared) && !isEmpty(prepared) && (
             <>
               <p>Select the fields you want to include in the download:</p>
               <Cascader
+                disabled={disabled}
                 multiple
-                onChange={(value) => setSelectedOptions(value)}
-                options={dictionaryOptions}
+                onChange={setSelectedOptions}
+                options={options}
                 placeholder="Select fields"
                 showCheckedStrategy="SHOW_CHILD"
                 style={{ width: '100%' }}

@@ -1,5 +1,5 @@
+import type { useTestimoniesResource } from '@components/Testimonies/hooks/useTestimoniesResource';
 import { useQueryParams } from '@hooks/useQueryParams';
-import type { useTestimoniesResource } from '@pages/Libraries/Testimonies/useTestimoniesResource';
 import { LoadingPage } from '@pages/LoadingPage';
 import { EspionagemSimulator } from './EspionagemSimulator';
 import { SuspectAnswersTable } from './SuspectAnswersTable';

@@ -1,12 +1,12 @@
 /** biome-ignore-all lint/suspicious/noConsole: debugging purposes */
 
 import { useParsedHistory } from '@components/Daily/hooks/useParsedHistory';
-import { calculateSuspectAnswersData } from '@components/Testimonies/utils';
-import { useTDResource } from '@hooks/useTDResource';
 import {
   type TestimonyAnswers,
   testimoniesDeserializer,
-} from '@pages/Libraries/Testimonies/useTestimoniesResource';
+} from '@components/Testimonies/hooks/useTestimoniesResource';
+import { calculateSuspectAnswersData } from '@components/Testimonies/utils';
+import { useTDResource } from '@hooks/useTDResource';
 import { useQuery } from '@tanstack/react-query';
 import type { CrimeReasonData, SuspectCardData, TestimonyStatementCardData } from '@types';
 import { RESOURCES_NAMES } from '@utils/resources-list';

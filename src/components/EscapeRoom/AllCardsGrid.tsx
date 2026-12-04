@@ -1,10 +1,10 @@
 import { IdTag } from '@components/Common/IdTag';
 import { PageContent } from '@components/Common/PageContent';
 import { PaginationWrapper } from '@components/Common/PaginationWrapper';
+import type { UseEscapeRoomResourceReturnType } from '@components/EscapeRoom/hooks/useEscapeRoomResource';
 import { useGridPagination } from '@hooks/useGridPagination';
 import { useTableExpandableRows } from '@hooks/useTableExpandableRows';
 import { useTablePagination } from '@hooks/useTablePagination';
-import type { UseEscapeRoomResourceReturnType } from '@pages/Games/EscapeRoom/useEscapeRoomResource';
 import { Flex, Select, Table, Typography } from 'antd';
 import type { TableProps } from 'antd/lib';
 import { orderBy } from 'lodash';

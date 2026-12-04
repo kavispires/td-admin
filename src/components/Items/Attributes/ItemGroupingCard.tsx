@@ -1,6 +1,6 @@
 import { GoToTopButton } from '@components/Common/GoToTopButton';
-import { useItemsAttributeValuesContext } from '@context/ItemsAttributeValuesContext';
-import { useItemGrouping } from '@hooks/useItemGrouping';
+import { useItemsAttributeValuesContext } from '@components/Items/context/ItemsAttributeValuesContext';
+import { useItemGrouping } from '@components/Items/hooks/useItemGrouping';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { Button, Card, Empty, Flex, Pagination, Popconfirm, Select, Space, Typography } from 'antd';
 import { isEmpty } from 'lodash';

@@ -1,6 +1,6 @@
 import { SuspectImageCard } from '@components/Suspects/SuspectImageCard';
+import type { useTestimoniesResource } from '@components/Testimonies/hooks/useTestimoniesResource';
 import { useQueryParams } from '@hooks/useQueryParams';
-import type { useTestimoniesResource } from '@pages/Libraries/Testimonies/useTestimoniesResource';
 import { Button, Flex, InputNumber, Modal, Segmented, Select, Space, Switch, Typography } from 'antd';
 import { cloneDeep, keyBy, sample, sampleSize } from 'lodash';
 import { useEffect, useMemo, useRef, useState } from 'react';

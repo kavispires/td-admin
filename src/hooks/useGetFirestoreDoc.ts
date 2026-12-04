@@ -1,4 +1,5 @@
 import { firestore } from '@services/firebase';
+import { firestoreDocKey } from '@services/firestoreQueryKeys';
 import { type QueryKey, type UseQueryOptions, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns/format';
 import { doc, getDoc } from 'firebase/firestore';
@@ -21,7 +22,7 @@ export function useGetFirestoreDoc<TQueryFnData, TData = TQueryFnData>(
   options?: Omit<UseQueryOptions<any, Error, TData, QueryKey>, 'queryKey'>,
 ) {
   return useQuery<TQueryFnData, Error, TData, QueryKey>({
-    queryKey: ['firestore', path, docId],
+    queryKey: firestoreDocKey(path, docId),
     queryFn: getDocQueryFunction<TQueryFnData>(path, docId),
     ...options,
   });

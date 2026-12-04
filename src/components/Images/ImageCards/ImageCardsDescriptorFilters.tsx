@@ -1,9 +1,8 @@
 import { FileMarkdownOutlined, TableOutlined } from '@ant-design/icons';
-import { DownloadButton } from '@components/Common/DownloadButton';
 import { FilterSegments } from '@components/Common/FilterEntries';
-import { FirestoreConsoleWipe } from '@components/Common/FirestoreConsoleLink';
 import { LanguageToggle } from '@components/Common/LanguageToggle';
 import { SaveButton } from '@components/Common/SaveButton';
+import { TdrResourceExport } from '@components/Common/TdrResourceExport';
 import { SiderContent } from '@components/Layout';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
@@ -23,6 +22,7 @@ export function ImageCardsDescriptorFilters({
   entriesToUpdate,
   addEntryToUpdate,
   hasFirestoreData,
+  isSuccess,
 }: UseResourceFirestoreDataReturnType<ImageCardDescriptorData>) {
   const { addParam, addParams, queryParams } = useQueryParams();
   const { onRandomCard } = useImageCardsDecks();
@@ -40,21 +40,15 @@ export function ImageCardsDescriptorFilters({
           onSave={save}
         />
 
-        <DownloadButton
-          block
+        <TdrResourceExport
           data={() => prepareFileForDownload(data)}
-          disabled={isDirty}
+          docId="imageCards"
           fileName="image-cards.json"
           hasNewData={hasFirestoreData}
+          isDirty={isDirty}
+          isReady={isSuccess}
+          isSaving={isSaving}
         />
-
-        <Flex justify="center">
-          <FirestoreConsoleWipe
-            docId="imageCards"
-            path="tdr"
-            queryKey={['tdr', 'imageCards']}
-          />
-        </Flex>
       </Flex>
 
       <Divider />
