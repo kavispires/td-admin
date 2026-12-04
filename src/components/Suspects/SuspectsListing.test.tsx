@@ -135,6 +135,86 @@ function setup(search = '', description = 'A careful investigator') {
   return { ...props, first, second, extended, unmount: rendered.unmount, user: userEvent.setup() };
 }
 
+async function selectFilterOption(
+  user: ReturnType<typeof userEvent.setup>,
+  label: string,
+  option: string,
+  search = false,
+) {
+  const input = screen.getByLabelText(label);
+  await user.click(input);
+  if (search) await user.type(input, option);
+  await user.click(
+    await screen.findByText(option, {
+      selector: '.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option-content',
+    }),
+  );
+}
+
+it('filters hidden fields in cards and the table without losing the open drawer or editing data', async () => {
+  const { user, suspectsQuery, suspectsExtendedInfoQuery } = setup();
+  await user.click(screen.getByLabelText('Edit us-001'));
+  await user.click(screen.getByRole('button', { name: 'Display fields' }));
+  await user.click(screen.getByRole('button', { name: 'Clear all' }));
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
+  await user.click(screen.getByRole('button', { name: /Add filter/ }));
+  await selectFilterOption(user, 'Filter field 1', 'Description', true);
+  expect(screen.getByText('Showing 1 of 2 suspects')).toBeTruthy();
+  expect(screen.queryByText('Artwork us-001')).toBeNull();
+  expect(screen.getByText('Artwork us-002')).toBeTruthy();
+  expect(screen.getByLabelText('Editing suspect').textContent).toBe('us-001');
+  await user.click(screen.getByText('Table', { selector: 'span' }));
+  const table = within(screen.getByRole('table'));
+  expect(table.queryByText('us-001')).toBeNull();
+  expect(table.getByText('us-002')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(screen.getByText('2 total suspects')).toBeTruthy();
+  expect(table.getByText('us-001')).toBeTruthy();
+  expect(suspectsQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsQuery.save).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
+}, 15000);
+
+it('combines all/any rules, shows empty results in both views, and removes individual rules', async () => {
+  const { user } = setup();
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
+  await user.click(screen.getByRole('button', { name: /Add filter/ }));
+  await selectFilterOption(user, 'Filter field 1', 'Description', true);
+  await user.click(screen.getByRole('button', { name: /Add filter/ }));
+  await selectFilterOption(user, 'Filter field 2', 'Prompt', true);
+  await selectFilterOption(user, 'Filter condition 2', 'Has a value');
+  expect(screen.getByText('Showing 0 of 2 suspects')).toBeTruthy();
+  expect(screen.getByText('No suspects match these filters.')).toBeTruthy();
+  await user.click(screen.getByText('Table', { selector: 'span' }));
+  expect(within(screen.getByRole('table')).getByText('No suspects match these filters.')).toBeTruthy();
+  await selectFilterOption(user, 'Filter matching', 'Match any (OR)');
+  expect(screen.getByText('Showing 2 of 2 suspects')).toBeTruthy();
+  await user.click(screen.getByLabelText('Remove filter 1'));
+  expect(screen.getByText('Showing 1 of 2 suspects')).toBeTruthy();
+  expect(within(screen.getByRole('table')).getByText('us-001')).toBeTruthy();
+  expect(within(screen.getByRole('table')).queryByText('us-002')).toBeNull();
+}, 15000);
+
+it('matches text values and offers tag choices from all suspects rather than just the results', async () => {
+  const { user } = setup();
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
+  await user.click(screen.getByRole('button', { name: /Add filter/ }));
+  await selectFilterOption(user, 'Filter field 1', 'Name (EN)', true);
+  await selectFilterOption(user, 'Filter condition 1', 'Includes');
+  expect(screen.getByText('2 total suspects')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Filter value 1'), { target: { value: 'BOB' } });
+  expect(screen.getByText('Showing 1 of 2 suspects')).toBeTruthy();
+  expect(screen.queryByText('Artwork us-001')).toBeNull();
+  await selectFilterOption(user, 'Filter field 1', 'Tags', true);
+  expect(screen.getByText('Artwork us-002')).toBeTruthy();
+  expect(screen.queryByText('Artwork us-001')).toBeNull();
+  await selectFilterOption(user, 'Filter condition 1', 'Includes');
+  await selectFilterOption(user, 'Filter value 1', 'clever');
+  expect(screen.getByText('Artwork us-001')).toBeTruthy();
+  expect(screen.queryByText('Artwork us-002')).toBeNull();
+}, 15000);
+
 it('keeps feature and tag quick editing together, ignoring legacy extended highlights without changing data', async () => {
   const { first, extended, suspectsQuery, suspectsExtendedInfoQuery, user } = setup(
     '?activeFeature=glasses&activeTag=clever&activeExtendedInfo=animal.fox',
@@ -239,6 +319,10 @@ it('preserves the shared message while tools are collapsed and only infers on ex
   expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
   expect(suspectsQuery.save).not.toHaveBeenCalled();
   expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
+  await user.click(screen.getByRole('button', { name: /Add filter/ }));
+  await selectFilterOption(user, 'Filter field 1', 'Description', true);
+  expect(screen.getByText('Showing 1 of 2 suspects')).toBeTruthy();
   await user.click(screen.getByRole('button', { name: /Infer info from Testimonies/ }));
   await waitFor(() => expect(mocks.infer).toHaveBeenCalledWith(extended));
   await waitFor(() => expect(mocks.infer).toHaveBeenCalledTimes(2));
@@ -252,7 +336,7 @@ it('preserves the shared message while tools are collapsed and only infers on ex
       ).toBe(false),
     { timeout: 3000 },
   );
-});
+}, 10000);
 
 it('keeps card/table editing, label placement, and a single message-copy action per suspect', async () => {
   const { user, extended } = setup('?activeFeature=glasses');
@@ -262,25 +346,25 @@ it('keeps card/table editing, label placement, and a single message-copy action 
   fireEvent.change(screen.getByRole('textbox', { name: 'Shared copy message' }), {
     target: { value: 'Draw <prompt>' },
   });
-  const cardEdit = screen.getByRole('button', { name: 'Edit us-001' });
-  expect(screen.getAllByRole('button', { name: /^Copy message for/ })).toHaveLength(2);
+  const cardEdit = screen.getByLabelText('Edit us-001');
+  expect(screen.getAllByLabelText(/^Copy message for/)).toHaveLength(2);
   expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'Copy message for us-001' }));
+  await user.click(screen.getByLabelText('Copy message for us-001'));
   expect(mocks.copy).toHaveBeenCalledWith(`Draw ${extended.prompt}`);
   await user.click(cardEdit);
   expect(screen.getByLabelText('Editing suspect').textContent).toBe('us-001');
-  await user.click(screen.getByRole('button', { name: 'Edit label placement for us-002' }));
+  await user.click(screen.getByLabelText('Edit label placement for us-002'));
   expect(screen.getByLabelText('Editing label').textContent).toBe('us-002');
   await user.click(screen.getByText('Table', { selector: 'span' }));
   expect(screen.getByRole('table')).toBeTruthy();
   expect(screen.getByText('Beto')).toBeTruthy();
-  expect(screen.getAllByRole('button', { name: /^Copy message for/ })).toHaveLength(2);
-  await user.click(screen.getByRole('button', { name: 'Edit us-002' }));
+  expect(screen.getAllByLabelText(/^Copy message for/)).toHaveLength(2);
+  await user.click(screen.getByLabelText('Edit us-002'));
   expect(screen.getByLabelText('Editing suspect').textContent).toBe('us-002');
   expect(screen.getAllByRole('switch')).toHaveLength(2);
   await user.click(screen.getByText('Cards', { selector: 'span' }));
   expect(screen.queryByRole('table')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Edit label placement for us-002' })).toBeTruthy();
+  expect(screen.getByLabelText('Edit label placement for us-002')).toBeTruthy();
 });
 
 it('clears optional details and shows only selected fields without hiding identity or quick-edit actions', async () => {

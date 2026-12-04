@@ -25,6 +25,7 @@ import {
   App,
   Button,
   Collapse,
+  Empty,
   Flex,
   Image,
   Segmented,
@@ -52,6 +53,7 @@ import {
 import { SuspectDrawer } from './SuspectDrawer';
 import { SuspectImageCard } from './SuspectImageCard';
 import { SuspectsDisplaySettings, useSuspectsDisplayFields } from './SuspectsDisplaySettings';
+import { applySuspectFilters, type SuspectFilters, SuspectsListingFilters } from './SuspectsListingFilters';
 import { useInferFieldsFromTestimonies } from './useInferFieldsFromTestimonies';
 
 type SuspectsListingProps = {
@@ -70,6 +72,7 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
   const { token } = theme.useToken();
   const lastInvalidCount = useRef<string | null>(null);
   const [view, setView] = useState('cards');
+  const [filters, setFilters] = useState<SuspectFilters>({ match: 'all', rules: [] });
   const { visibleFields, updateFields } = useSuspectsDisplayFields();
   const { template, updateTemplate } = useSuspectCopyMessage();
   const showCopy = visibleFields.includes('copy');
@@ -112,6 +115,10 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
       ['asc'],
     );
   }, [suspects, sortBy]);
+  const { entries: filteredSuspects, activeCount } = useMemo(
+    () => applySuspectFilters(suspectsList, extendedInfo, filters),
+    [suspectsList, extendedInfo, filters],
+  );
 
   const personalityOptions = useMemo(() => {
     const set = Object.values(extendedInfo).reduce((acc, info) => {
@@ -124,7 +131,8 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
     }, new Set<string>());
     return Array.from(set).sort();
   }, [extendedInfo]);
-  const previewSuspect = suspects[suspectId ?? ''] ?? suspectsList[0];
+  const previewSuspect = suspects[suspectId ?? ''] ?? filteredSuspects[0];
+  const emptyDescription = activeCount ? 'No suspects match these filters.' : 'No suspects available.';
 
   const updateSuspectFeature = (suspectId: string, featureId: string) => {
     const suspect = suspects[suspectId];
@@ -356,7 +364,11 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
       >
         <div>
           <Typography.Title level={2}>Suspects</Typography.Title>
-          <Typography.Text type="secondary">{suspectsList.length} total suspects</Typography.Text>
+          <Typography.Text type="secondary">
+            {activeCount
+              ? `Showing ${filteredSuspects.length} of ${suspectsList.length} suspects`
+              : `${suspectsList.length} total suspects`}
+          </Typography.Text>
         </div>
         <Segmented
           aria-label="Listing view"
@@ -368,6 +380,13 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
           value={view}
         />
       </Flex>
+
+      <SuspectsListingFilters
+        extendedInfo={extendedInfo}
+        onChange={setFilters}
+        suspects={suspectsList}
+        value={filters}
+      />
 
       <SuspectsDisplaySettings
         onChange={updateFields}
@@ -387,7 +406,8 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
             children: (
               <>
                 <Typography.Paragraph type="secondary">
-                  Highlight a feature or tag to toggle it on each suspect. All suspects stay visible.
+                  Highlight a feature or tag to toggle it on each visible suspect. Highlights do not filter
+                  the listing.
                   {view === 'table' && ' Tag switches are available in Cards view.'}
                 </Typography.Paragraph>
                 <Flex
@@ -451,7 +471,8 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
             ref={ref}
             wrap
           >
-            {suspectsList.map((entry) => {
+            {!filteredSuspects.length && <Empty description={emptyDescription} />}
+            {filteredSuspects.map((entry) => {
               const extendedEntry = extendedInfo[entry.id] ?? createSuspectExtendedInfo(entry.id);
 
               return (
@@ -669,7 +690,8 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
         {view === 'table' && (
           <Table
             columns={displayedColumns}
-            dataSource={suspectsList}
+            dataSource={filteredSuspects}
+            locale={{ emptyText: emptyDescription }}
             pagination={false}
             rowKey="id"
             scroll={{ x: 'max-content' }}
