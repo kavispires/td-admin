@@ -209,6 +209,7 @@ export type DailyInvestigacaoEntry = {
  * @param queryLanguage - Target language for testimony questions
  * @param batchSize - Number of games to generate
  * @param dailyHistory - Historical data for tracking used culprits
+ * @param simulationRunId - Optional run identifier isolating simulator results from daily generation
  * @returns Generated Investigação game entries with history updates
  */
 export const useDailyInvestigacaoGames = (
@@ -216,6 +217,7 @@ export const useDailyInvestigacaoGames = (
   queryLanguage: Language,
   batchSize: number,
   dailyHistory: DailyHistory,
+  simulationRunId?: string,
 ): UseDailyGeneratorResponse<DailyInvestigacaoEntry> => {
   // Fetch prerequisite data
   const [investigacaoHistory] = useParsedHistory(DAILY_GAMES_KEYS.INVESTIGACAO, dailyHistory);
@@ -255,6 +257,7 @@ export const useDailyInvestigacaoGames = (
       statementsQuery.dataUpdatedAt,
       answersQuery.dataUpdatedAt,
       reasonsQuery.dataUpdatedAt,
+      ...(simulationRunId === undefined ? [] : ['simulation', simulationRunId]),
     ],
     queryFn: () => {
       // Type narrowing to satisfy non-null assertion rules

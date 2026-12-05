@@ -10,13 +10,17 @@ import ReactJsonView from '@microlink/react-json-view';
 import type { SuspectCardData } from '@types';
 import { Alert, Badge, Button, Flex, InputNumber, Switch, Typography } from 'antd';
 import clsx from 'clsx';
-import { isEmpty } from 'lodash';
+import { isEmpty, uniqueId } from 'lodash';
 import { useMemo, useRef, useState } from 'react';
 
 export function EspionagemSimulator() {
-  const [run, setRun] = useState({ batchSize: 1, history: {} });
+  const [run, setRun] = useState(() => ({
+    batchSize: 1,
+    history: {},
+    runId: uniqueId('espionagem-simulation-'),
+  }));
   const batchSizeRef = useRef<number>(1);
-  const { entries } = useDailyInvestigacaoGames(true, 'pt', run.batchSize, run.history);
+  const { entries } = useDailyInvestigacaoGames(true, 'pt', run.batchSize, run.history, run.runId);
   const suspectsQuery = useTDResource<SuspectCardData>('suspects', { enabled: !isEmpty(entries) });
 
   console.log(countSuspectUse(entries, suspectsQuery.data ?? {}));
@@ -47,7 +51,13 @@ export function EspionagemSimulator() {
             }}
           />
           <Button
-            onClick={() => setRun({ batchSize: batchSizeRef.current, history: {} })}
+            onClick={() =>
+              setRun({
+                batchSize: batchSizeRef.current,
+                history: {},
+                runId: uniqueId('espionagem-simulation-'),
+              })
+            }
             type="primary"
           >
             Re-run Simulation
