@@ -1,7 +1,19 @@
 import { SuspectImageCard } from '@components/Suspects/SuspectImageCard';
 import type { useTestimoniesResource } from '@components/Testimonies/hooks/useTestimoniesResource';
 import { useQueryParams } from '@hooks/useQueryParams';
-import { Button, Flex, InputNumber, Modal, Segmented, Select, Space, Switch, Typography } from 'antd';
+import {
+  Button,
+  Flex,
+  InputNumber,
+  Modal,
+  Segmented,
+  Select,
+  Space,
+  Switch,
+  Tooltip,
+  Typography,
+  theme,
+} from 'antd';
 import { cloneDeep, keyBy, sample, sampleSize } from 'lodash';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSwipeable } from 'react-swipeable';
@@ -173,6 +185,7 @@ type PendingValues = null | -4 | 4;
 type PendingSuspectsDict = Record<string, PendingValues>;
 
 function GroupDrawerContent({ suspects, questions, answers, addEntryToUpdate }: TestimonyDrawerProps) {
+  const { token } = theme.useToken();
   const { width, height } = useWindowSize();
   const { is, removeParam } = useQueryParams();
   const [state, setState, _stateHistory] = useStateWithHistory<{
@@ -261,6 +274,21 @@ function GroupDrawerContent({ suspects, questions, answers, addEntryToUpdate }: 
   };
 
   const hasEntry = !!state?.suspectsIds && !!state?.testimonyId;
+  const sampleValues = Object.values(state?.suspectsIds ?? {});
+  const sampleStatus = [
+    { label: 'No', count: sampleValues.filter((value) => value === -4).length, color: token.colorError },
+    {
+      label: 'Unrated',
+      count: sampleValues.filter((value) => value === null).length,
+      color: token.colorTextQuaternary,
+    },
+    { label: 'Yes', count: sampleValues.filter((value) => value === 4).length, color: token.colorSuccess },
+  ];
+  const sampleStatusDescription = sampleValues.length
+    ? sampleStatus
+        .map(({ label, count }) => `${label}: ${Math.round((count / sampleValues.length) * 100)}%`)
+        .join('; ')
+    : 'No suspects in the current sample';
 
   const onSetAllNullTo = (value: -4 | 4) => {
     setState((prev) => {
@@ -405,19 +433,55 @@ function GroupDrawerContent({ suspects, questions, answers, addEntryToUpdate }: 
         <Flex
           align="center"
           className="mt-8"
+          gap={8}
           justify="space-between"
+          wrap="wrap"
         >
           <span />
           <Flex gap={8}>
             <Button onClick={() => onSetAllNullTo(-4)}>Set all ♾ to 👎</Button>
             <Button onClick={() => onSetAllNullTo(4)}>Set all ♾ to 👍</Button>
           </Flex>
-          <Button
-            onClick={onNext}
-            size="large"
+          <Flex
+            align="center"
+            gap={8}
           >
-            Next Set
-          </Button>
+            <Tooltip
+              title={sampleStatusDescription}
+              trigger={['hover', 'focus']}
+            >
+              <Flex
+                aria-label={`Current sample: ${sampleStatusDescription}`}
+                role="img"
+                style={{
+                  width: 120,
+                  height: 24,
+                  flexShrink: 0,
+                  borderRadius: token.borderRadiusSM,
+                  overflow: 'hidden',
+                  background: token.colorTextQuaternary,
+                }}
+                tabIndex={0}
+              >
+                {sampleStatus.map(({ label, count, color }) => (
+                  <span
+                    aria-hidden="true"
+                    key={label}
+                    style={{
+                      width: `${sampleValues.length ? (count / sampleValues.length) * 100 : 0}%`,
+                      background: color,
+                    }}
+                  />
+                ))}
+              </Flex>
+            </Tooltip>
+            <Button
+              onClick={onNext}
+              size="large"
+            >
+              Next Set
+            </Button>
+          </Flex>
         </Flex>
       </div>
     </Modal>
