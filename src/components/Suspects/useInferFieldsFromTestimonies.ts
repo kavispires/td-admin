@@ -7,209 +7,159 @@ import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFires
 import { useTDResource } from '@hooks/useTDResource';
 import type { SuspectExtendedInfoData, TestimonyStatementExtendedInfoData } from '@types';
 import { RESOURCES_NAMES } from '@utils/resources-list';
-import { useState } from 'react';
+import { App } from 'antd';
+import { ZODIAC_SIGN_OPTIONS } from './options';
 
 const POSITIVE_WEIGHT = 3;
 const NEUTRAL_WEIGHT = 1;
+const MESSAGE_KEY = 'suspect-testimony-inference';
+
+function addTraitScores(
+  counts: Dictionary<number>,
+  relation: { related: string[]; unrelated: string[] } | undefined,
+  positive: boolean,
+) {
+  if (!relation) return;
+  for (const trait of relation.related) {
+    const key = trait.toLowerCase();
+    counts[key] = (counts[key] ?? 0) + (positive ? POSITIVE_WEIGHT : -NEUTRAL_WEIGHT);
+  }
+  for (const trait of relation.unrelated) {
+    const key = trait.toLowerCase();
+    counts[key] = (counts[key] ?? 0) + (positive ? -NEUTRAL_WEIGHT : NEUTRAL_WEIGHT);
+  }
+}
+
+function inferMBTI(counts: Dictionary<number>) {
+  const letters: string[] = [];
+  for (const [left, right] of ['ei', 'sn', 'tf', 'jp']) {
+    const leftScore = counts[left] ?? 0;
+    const rightScore = counts[right] ?? 0;
+    if (leftScore === rightScore) return undefined;
+    letters.push(leftScore > rightScore ? left : right);
+  }
+  return letters.join('').toUpperCase();
+}
+
+function inferZodiac(counts: Dictionary<number>) {
+  const candidates = ZODIAC_SIGN_OPTIONS.map(({ value }) => ({ value, score: counts[value] ?? 0 }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score);
+  if (!candidates.length || candidates[0].score === candidates[1]?.score) return undefined;
+  return candidates[0].value;
+}
 
 /**
- * A custom React hook that infers suspect personality fields (MBTI, zodiac sign, and alignment)
- * based on testimony question answers.
+ * Splits a signed axis into symmetric thirds. Positive neutral evidence widens
+ * the neutral range; evidence only against neutral cannot choose a direction.
+ */
+function inferAxis(negative: number, neutral: number, positive: number): 0 | 1 | 2 | undefined {
+  const range = Math.abs(negative) + Math.abs(positive) + Math.max(neutral, 0);
+  if (!range) return undefined;
+  const position = (positive - negative) / range;
+  if (position < -1 / 3) return 0;
+  if (position > 1 / 3) return 2;
+  return 1;
+}
+
+function inferAlignment(counts: Dictionary<number>) {
+  const ethicalScores = { lawful: 0, neutral: 0, chaotic: 0 };
+  const moralScores = { good: 0, neutral: 0, evil: 0 };
+  for (const [alignment, score] of Object.entries(counts)) {
+    const [ethical, moral] = alignment === 'true-neutral' ? ['neutral', 'neutral'] : alignment.split('-');
+    if (ethical === 'lawful' || ethical === 'neutral' || ethical === 'chaotic') {
+      ethicalScores[ethical] += score;
+    }
+    if (moral === 'good' || moral === 'neutral' || moral === 'evil') {
+      moralScores[moral] += score;
+    }
+    // Retain the individual moral-axis keys expected by the previous scorer.
+    if (alignment === 'good' || alignment === 'evil') moralScores[alignment] += score;
+  }
+  const ethicalIndex = inferAxis(ethicalScores.lawful, ethicalScores.neutral, ethicalScores.chaotic);
+  const moralIndex = inferAxis(moralScores.good, moralScores.neutral, moralScores.evil);
+  if (ethicalIndex === undefined || moralIndex === undefined) return undefined;
+  const ethical = ['lawful', 'neutral', 'chaotic'][ethicalIndex];
+  const moral = ['good', 'neutral', 'evil'][moralIndex];
+  return ethical === 'neutral' && moral === 'neutral' ? 'true-neutral' : `${ethical}-${moral}`;
+}
+
+/**
+ * Infers MBTI, zodiac, and alignment from sufficiently decisive testimony answers.
+ * Related yes/no answers score +3/-1; unrelated yes/no answers score -1/+1.
+ * Inconclusive fields retain their existing values, and resource failures/loading
+ * never stage edits. Successful changes are staged locally, not saved to Firestore.
  *
- * This hook fetches testimony questions and answers data, then analyzes how a suspect's answers
- * correlate with personality traits. It uses a weighted voting system where:
- * - Related positive answers add +2 points to a trait
- * - Related negative answers subtract -1 point from a trait
- * - Unrelated answers have inverse effects
- *
- * The inferred values are:
- * - **MBTI**: Determined by highest scores in each dimension (E/I, S/N, T/F, J/P)
- * - **Zodiac**: The sign with the highest count (or "Undefined" if tied)
- * - **Alignment**: Combination of highest-scoring ethical (Lawful/Neutral/Chaotic) and moral (Good/Neutral/Evil) axes
- *
- * @param addExtendedInfoEntryToUpdate - Callback function to update suspect extended info in Firestore
- * @returns An async function that performs inference for a given suspect and updates their extended info
- *
- * @example
- * ```typescript
- * const onInfer = useInferFieldsFromTestimonies(addEntryToUpdate);
- * await onInfer(suspectExtendedInfo);
- * ```
+ * @param addExtendedInfoEntryToUpdate - Stages the updated extended-info record
+ * @returns An async inference action; fields without conclusive evidence are preserved
  */
 export function useInferFieldsFromTestimonies(
   addExtendedInfoEntryToUpdate: UseResourceFirestoreDataReturnType<SuspectExtendedInfoData>['addEntryToUpdate'],
 ) {
-  const [enabled, setEnabled] = useState(true);
-
-  // Get Testimonies Extended Info
+  const { message } = App.useApp();
   const testimoniesExtendedInfoQuery = useTDResource<TestimonyStatementExtendedInfoData>(
     RESOURCES_NAMES.TESTIMONIES_EXTENDED_INFO,
-    { enabled },
   );
-
-  // Get Testimonies answers
   const testimonyAnswersQuery = useTDResource<TestimonyAnswers, Dictionary<string>>(
     RESOURCES_NAMES.TESTIMONY_ANSWERS,
-    {
-      select: testimoniesDeserializer,
-      enabled,
-    },
+    { select: testimoniesDeserializer },
   );
 
   const onInfer = async (suspectExtendedInfo: SuspectExtendedInfoData) => {
-    const testimoniesInfo = testimoniesExtendedInfoQuery.data;
-    const answers = testimonyAnswersQuery.data;
-
-    // Enable queries if not already enabled
-    if (!testimoniesInfo || !answers || !enabled) {
-      console.log('Enabling testimony queries for inference');
-      setEnabled(true);
+    if (testimoniesExtendedInfoQuery.isError || testimonyAnswersQuery.isError) {
+      message.error({
+        key: MESSAGE_KEY,
+        content: `Could not load testimony data: ${testimoniesExtendedInfoQuery.error?.message ?? testimonyAnswersQuery.error?.message ?? 'Resource unavailable'}. No suspect fields were changed.`,
+      });
       return;
     }
-
-    if (!testimoniesInfo || !answers) {
-      console.warn('Testimonies or answers data not available');
+    if (!testimoniesExtendedInfoQuery.isSuccess || !testimonyAnswersQuery.isSuccess) {
+      message.warning({
+        key: MESSAGE_KEY,
+        content:
+          'Testimony data is still loading. Try inference again after it loads. No suspect fields were changed.',
+      });
       return;
     }
-
-    const suspectAnswers = Object.keys(testimoniesInfo).reduce(
-      (acc, testimonyId) => {
-        const res = calculateSuspectAnswersData(
-          suspectExtendedInfo.id,
-          testimonyId,
-          answers?.[testimonyId] || {},
-        );
-        if (res.enoughData) {
-          acc[testimonyId] = res;
-        }
-
-        return acc;
-      },
-      {} as Record<string, ReturnType<typeof calculateSuspectAnswersData>>,
-    );
 
     const mbtiCounts: Dictionary<number> = {};
     const zodiacCounts: Dictionary<number> = {};
     const alignmentCounts: Dictionary<number> = {};
+    for (const [testimonyId, testimony] of Object.entries(testimoniesExtendedInfoQuery.data)) {
+      const { enoughData, projection } = calculateSuspectAnswersData(
+        suspectExtendedInfo.id,
+        testimonyId,
+        testimonyAnswersQuery.data[testimonyId] ?? {},
+      );
+      if (!enoughData || !projection) continue;
+      const positive = projection === '👍';
+      addTraitScores(mbtiCounts, testimony.mbti, positive);
+      addTraitScores(zodiacCounts, testimony.zodiac, positive);
+      addTraitScores(alignmentCounts, testimony.alignment, positive);
+    }
 
-    Object.values(testimoniesInfo).forEach((testimony) => {
-      const projection = suspectAnswers?.[testimony.id]?.projection;
-      if (!projection) return;
-      const positiveAnswerResult = projection === '👍';
-
-      // MBTI
-      testimony?.mbti?.related.forEach((v) => {
-        if (positiveAnswerResult) {
-          mbtiCounts[v] = (mbtiCounts[v] || 0) + POSITIVE_WEIGHT;
-        } else {
-          mbtiCounts[v] = (mbtiCounts[v] || 0) - NEUTRAL_WEIGHT;
-        }
-      });
-
-      testimony?.mbti?.unrelated.forEach((v) => {
-        if (positiveAnswerResult) {
-          mbtiCounts[v] = (mbtiCounts[v] || 0) - NEUTRAL_WEIGHT;
-        } else {
-          mbtiCounts[v] = (mbtiCounts[v] || 0) + NEUTRAL_WEIGHT;
-        }
-      });
-
-      // Zodiac
-      testimony?.zodiac?.related.forEach((v) => {
-        if (positiveAnswerResult) {
-          zodiacCounts[v] = (zodiacCounts[v] || 0) + POSITIVE_WEIGHT;
-        } else {
-          zodiacCounts[v] = (zodiacCounts[v] || 0) - NEUTRAL_WEIGHT;
-        }
-      });
-
-      testimony?.zodiac?.unrelated.forEach((v) => {
-        if (positiveAnswerResult) {
-          zodiacCounts[v] = (zodiacCounts[v] || 0) - NEUTRAL_WEIGHT;
-        } else {
-          zodiacCounts[v] = (zodiacCounts[v] || 0) + NEUTRAL_WEIGHT;
-        }
-      });
-
-      // Alignment
-      testimony?.alignment?.related.forEach((v) => {
-        if (positiveAnswerResult) {
-          alignmentCounts[v] = (alignmentCounts[v] || 0) + POSITIVE_WEIGHT;
-        } else {
-          alignmentCounts[v] = (alignmentCounts[v] || 0) - NEUTRAL_WEIGHT;
-        }
-      });
-
-      testimony?.alignment?.unrelated.forEach((v) => {
-        if (positiveAnswerResult) {
-          alignmentCounts[v] = (alignmentCounts[v] || 0) - NEUTRAL_WEIGHT;
-        } else {
-          alignmentCounts[v] = (alignmentCounts[v] || 0) + NEUTRAL_WEIGHT;
-        }
-      });
-    });
-
+    console.log('Evaluating:', suspectExtendedInfo.id);
     console.log('MBTI counts so far:', mbtiCounts);
     console.log('Zodiac counts so far:', zodiacCounts);
     console.log('Alignment counts so far:', alignmentCounts);
 
-    const mbti = [
-      (mbtiCounts.E || 0) >= (mbtiCounts.I || 0) ? 'E' : 'I',
-      (mbtiCounts.S || 0) >= (mbtiCounts.N || 0) ? 'S' : 'N',
-      (mbtiCounts.T || 0) >= (mbtiCounts.F || 0) ? 'T' : 'F',
-      (mbtiCounts.J || 0) >= (mbtiCounts.P || 0) ? 'J' : 'P',
-    ].join('');
-
-    // Get the most voted zodiac sign, if there's a tie, use "Undefined"
-    const zodiacEntries = Object.entries(zodiacCounts).sort((a, b) => b[1] - a[1]);
-    const zodiac =
-      zodiacEntries.length > 0 && (zodiacEntries.length === 1 || zodiacEntries[0][1] > zodiacEntries[1][1])
-        ? zodiacEntries[0][0]
-        : 'Undefined';
-
-    const totalEthicalRange =
-      Math.max(alignmentCounts.lawful ?? 0, 0) + Math.max(alignmentCounts.chaotic ?? 0, 0);
-    const totalMoralRange = Math.max(alignmentCounts.good ?? 0, 0) + Math.max(alignmentCounts.evil ?? 0, 0);
-
-    const ethicalAbsoluteValue = Math.min(
-      Math.max((alignmentCounts.chaotic ?? 0) - (alignmentCounts.lawful ?? 0), 0),
-      totalEthicalRange,
-    );
-    const moralAbsoluteValue = Math.min(
-      Math.max((alignmentCounts.evil ?? 0) - (alignmentCounts.good ?? 0), 0),
-      totalMoralRange,
-    );
-
-    console.log('Total Ethical Range:', totalEthicalRange, 'Absolute Ethical Value:', ethicalAbsoluteValue);
-    console.log('Total Moral Range:', totalMoralRange, 'Absolute Moral Value:', moralAbsoluteValue);
-
-    const xAxisTitles = ['Lawful', 'Neutral', 'Chaotic'];
-    const xAxisValues = [totalEthicalRange / 3, (totalEthicalRange * 2) / 3, totalEthicalRange];
-
-    const yAxisTitles = ['Good', 'Neutral', 'Evil'];
-    const yAxisValues = [totalMoralRange / 3, (totalMoralRange * 2) / 3, totalMoralRange];
-
-    console.log('Ethical Axis Values:', xAxisValues, ethicalAbsoluteValue);
-    console.log('Moral Axis Values:', yAxisValues, moralAbsoluteValue);
-
-    const ethicalIndex = xAxisValues.findIndex((v) => ethicalAbsoluteValue <= v);
-    const moralIndex = yAxisValues.findIndex((v) => moralAbsoluteValue <= v);
-
-    const ethicalPart = xAxisTitles[ethicalIndex] || 'Neutral';
-    const moralPart = yAxisTitles[moralIndex] || 'Neutral';
-
-    const inferredAlignment = `${ethicalPart}-${moralPart}`;
-    console.log('Inferred Alignment:', inferredAlignment);
-    // inferredAlignment = inferredAlignment.replace('Neutral-Neutral', 'True Neutral');
-
-    // Update extended info with inferred values
     const updatedExtendedInfo = {
       ...suspectExtendedInfo,
-      mbti,
-      zodiacSign: zodiac,
-      alignment: inferredAlignment,
+      mbti: inferMBTI(mbtiCounts) ?? suspectExtendedInfo.mbti,
+      zodiacSign: inferZodiac(zodiacCounts) ?? suspectExtendedInfo.zodiacSign,
+      alignment: inferAlignment(alignmentCounts) ?? suspectExtendedInfo.alignment,
     };
-
+    if (
+      updatedExtendedInfo.mbti === suspectExtendedInfo.mbti &&
+      updatedExtendedInfo.zodiacSign === suspectExtendedInfo.zodiacSign &&
+      updatedExtendedInfo.alignment === suspectExtendedInfo.alignment
+    ) {
+      message.info({
+        key: MESSAGE_KEY,
+        content: `No inferred changes for ${suspectExtendedInfo.id}; existing values were kept.`,
+      });
+      return;
+    }
     addExtendedInfoEntryToUpdate(suspectExtendedInfo.id, updatedExtendedInfo);
   };
 
