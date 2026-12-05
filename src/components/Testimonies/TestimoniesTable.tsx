@@ -19,10 +19,12 @@ import {
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from 'antd';
 import { orderBy, sample } from 'lodash';
 import { useMemo, useState } from 'react';
 import { TestimonyAnswerExpandedRow } from './TestimonyAnswerExpandedRow';
+import { filterAdultSuspects } from './utils';
 
 export type TestimoniesContentProps = ReturnType<typeof useTestimoniesResource>;
 
@@ -36,6 +38,7 @@ export function TestimoniesTable({
   isSuccess,
   addEntryToUpdate,
 }: TestimoniesContentProps) {
+  const { token } = theme.useToken();
   const { queryParams, addParam } = useQueryParams();
   const [searchQuery, setSearchQuery] = useState('');
   // Get Testimonies Extended Info
@@ -43,18 +46,30 @@ export function TestimoniesTable({
     RESOURCES_NAMES.TESTIMONIES_EXTENDED_INFO,
   );
   const testimoniesExtendedData = testimoniesExtendedInfoQuery.data ?? {};
+  const availableSuspectIds = useMemo(() => Object.keys(filterAdultSuspects(suspects)), [suspects]);
+  const totalSuspects = availableSuspectIds.length;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: don't recalculate unless questions change
   const entriesRowData = useMemo(() => {
     return orderBy(
       Object.values(questions).map((entry) => ({
         ...entry,
-        answersCount: Object.values(data[entry.id] ?? {}).length,
+        answersCount: availableSuspectIds.filter((id) => (data[entry.id]?.[id]?.length ?? 0) > 0).length,
       })),
       (entry) => Number(entry.id.split('-')[1]),
       'asc',
     );
-  }, [questions]);
+  }, [questions, data, availableSuspectIds]);
+
+  const answerCountRange = useMemo(() => {
+    const initialCount = entriesRowData[0]?.answersCount ?? 0;
+    return entriesRowData.reduce(
+      (range, { answersCount }) => ({
+        minimum: Math.min(range.minimum, answersCount),
+        maximum: Math.max(range.maximum, answersCount),
+      }),
+      { minimum: initialCount, maximum: initialCount },
+    );
+  }, [entriesRowData]);
 
   const filteredRowData = useMemo(() => {
     if (!searchQuery.trim()) {
@@ -117,6 +132,28 @@ export function TestimoniesTable({
       dataIndex: 'answersCount',
       key: 'answersCount',
       sorter: (a, b) => a.answersCount - b.answersCount,
+      render: (_, { answersCount }) => {
+        const range = answerCountRange.maximum - answerCountRange.minimum;
+        const bluePercentage = range > 0 ? ((answersCount - answerCountRange.minimum) / range) * 100 : 50;
+        return (
+          <Typography.Text>
+            {answersCount}{' '}
+            <Tag
+              style={
+                totalSuspects > 0
+                  ? {
+                      background: `color-mix(in srgb, ${token.orange1}, ${token.blue1} ${bluePercentage}%)`,
+                      borderColor: `color-mix(in srgb, ${token.orange3}, ${token.blue3} ${bluePercentage}%)`,
+                      color: `color-mix(in srgb, ${token.orange7}, ${token.blue7} ${bluePercentage}%)`,
+                    }
+                  : undefined
+              }
+            >
+              {totalSuspects > 0 ? `${Math.round((answersCount / totalSuspects) * 100)}%` : 'N/A'}
+            </Tag>
+          </Typography.Text>
+        );
+      },
     },
     {
       title: 'Info',
@@ -193,7 +230,7 @@ export function TestimoniesTable({
             options={[
               { label: 'IDs', value: 'id' },
               { label: 'Answers', value: 'answers' },
-              { label: 'New > 200', value: 'new' },
+              { label: 'New > 390', value: 'new' },
             ]}
             value={queryParams.get('sortSuspectsBy') ?? 'id'}
           />
