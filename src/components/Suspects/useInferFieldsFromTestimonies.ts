@@ -2,10 +2,11 @@ import {
   type TestimonyAnswers,
   testimoniesDeserializer,
 } from '@components/Testimonies/hooks/useTestimoniesResource';
+import { useTestimonyCrossReferences } from '@components/Testimonies/hooks/useTestimonyCrossReferences';
 import { calculateSuspectAnswersData } from '@components/Testimonies/utils';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
 import { useTDResource } from '@hooks/useTDResource';
-import type { SuspectExtendedInfoData, TestimonyStatementExtendedInfoData } from '@types';
+import type { SuspectExtendedInfoData } from '@types';
 import { RESOURCES_NAMES } from '@utils/resources-list';
 import { App } from 'antd';
 import { ZODIAC_SIGN_OPTIONS } from './options';
@@ -73,7 +74,6 @@ function inferAlignment(counts: Dictionary<number>) {
     if (moral === 'good' || moral === 'neutral' || moral === 'evil') {
       moralScores[moral] += score;
     }
-    // Retain the individual moral-axis keys expected by the previous scorer.
     if (alignment === 'good' || alignment === 'evil') moralScores[alignment] += score;
   }
   const ethicalIndex = inferAxis(ethicalScores.lawful, ethicalScores.neutral, ethicalScores.chaotic);
@@ -97,23 +97,21 @@ export function useInferFieldsFromTestimonies(
   addExtendedInfoEntryToUpdate: UseResourceFirestoreDataReturnType<SuspectExtendedInfoData>['addEntryToUpdate'],
 ) {
   const { message } = App.useApp();
-  const testimoniesExtendedInfoQuery = useTDResource<TestimonyStatementExtendedInfoData>(
-    RESOURCES_NAMES.TESTIMONIES_EXTENDED_INFO,
-  );
+  const crossReferencesQuery = useTestimonyCrossReferences();
   const testimonyAnswersQuery = useTDResource<TestimonyAnswers, Dictionary<string>>(
     RESOURCES_NAMES.TESTIMONY_ANSWERS,
     { select: testimoniesDeserializer },
   );
 
   const onInfer = async (suspectExtendedInfo: SuspectExtendedInfoData) => {
-    if (testimoniesExtendedInfoQuery.isError || testimonyAnswersQuery.isError) {
+    if (crossReferencesQuery.isError || testimonyAnswersQuery.isError) {
       message.error({
         key: MESSAGE_KEY,
-        content: `Could not load testimony data: ${testimoniesExtendedInfoQuery.error?.message ?? testimonyAnswersQuery.error?.message ?? 'Resource unavailable'}. No suspect fields were changed.`,
+        content: `Could not load testimony data: ${crossReferencesQuery.error?.message ?? testimonyAnswersQuery.error?.message ?? 'Resource unavailable'}. No suspect fields were changed.`,
       });
       return;
     }
-    if (!testimoniesExtendedInfoQuery.isSuccess || !testimonyAnswersQuery.isSuccess) {
+    if (!crossReferencesQuery.isSuccess || !testimonyAnswersQuery.isSuccess) {
       message.warning({
         key: MESSAGE_KEY,
         content:
@@ -125,7 +123,7 @@ export function useInferFieldsFromTestimonies(
     const mbtiCounts: Dictionary<number> = {};
     const zodiacCounts: Dictionary<number> = {};
     const alignmentCounts: Dictionary<number> = {};
-    for (const [testimonyId, testimony] of Object.entries(testimoniesExtendedInfoQuery.data)) {
+    for (const [testimonyId, testimony] of Object.entries(crossReferencesQuery.data)) {
       const { enoughData, projection } = calculateSuspectAnswersData(
         suspectExtendedInfo.id,
         testimonyId,
@@ -145,9 +143,9 @@ export function useInferFieldsFromTestimonies(
 
     const updatedExtendedInfo = {
       ...suspectExtendedInfo,
-      mbti: inferMBTI(mbtiCounts) ?? suspectExtendedInfo.mbti,
-      zodiacSign: inferZodiac(zodiacCounts) ?? suspectExtendedInfo.zodiacSign,
-      alignment: inferAlignment(alignmentCounts) ?? suspectExtendedInfo.alignment,
+      mbti: inferMBTI(mbtiCounts) ?? 'unavailable',
+      zodiacSign: inferZodiac(zodiacCounts) ?? 'unavailable',
+      alignment: inferAlignment(alignmentCounts) ?? 'unavailable',
     };
     if (
       updatedExtendedInfo.mbti === suspectExtendedInfo.mbti &&

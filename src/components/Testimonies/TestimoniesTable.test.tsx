@@ -4,7 +4,7 @@ import { makeSuspect, makeTestimony } from '@components/Daily/utils/games/daily-
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ConfigProvider, theme } from 'antd';
 import type { PropsWithChildren } from 'react';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { type TestimoniesContentProps, TestimoniesTable } from './TestimoniesTable';
 
 vi.mock('@hooks/useQueryParams', () => ({
@@ -12,12 +12,26 @@ vi.mock('@hooks/useQueryParams', () => ({
 }));
 vi.mock('@hooks/useTablePagination', () => ({ useTablePagination: () => false }));
 vi.mock('@hooks/useTableExpandableRows', () => ({ useTableExpandableRows: () => ({}) }));
+const mocks = vi.hoisted(() => ({ resource: vi.fn() }));
 vi.mock('@hooks/useTDResource', () => ({
-  useTDResource: () => ({ data: {}, isLoading: false, isError: false }),
+  useTDResource: mocks.resource,
+  useTDResourceNonCollection: mocks.resource,
 }));
 vi.mock('./TestimonyAnswerExpandedRow', () => ({ TestimonyAnswerExpandedRow: () => null }));
 
 const originalMatchMedia = window.matchMedia;
+const crossReferenceNames = [
+  'suspect-testimony-crossreference-mbti-pt',
+  'suspect-testimony-crossreference-zodiac-pt',
+  'suspect-testimony-crossreference-alignment-pt',
+];
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.resource.mockImplementation((name: string) => {
+    if (!crossReferenceNames.includes(name)) throw new Error(`Unexpected resource: ${name}`);
+    return { data: [], isSuccess: true, isLoading: false, isError: false, error: null };
+  });
+});
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
@@ -183,4 +197,45 @@ it('uses the midpoint color when every question has the same answer count', () =
   render(<TestimoniesTable {...makeProps()} />, { wrapper: Wrapper });
   const token = theme.getDesignToken();
   expectGradient(screen.getByRole('cell', { name: '2 67%' }), token, 50);
+});
+
+it('derives the Info column from all three cross-reference resources without fetching retired metadata', () => {
+  const record = (id: string) => ({
+    id,
+    name: id,
+    description: '',
+    relatedTestimonyIds: ['ts-1', 'ts-1'],
+  });
+  mocks.resource.mockImplementation((name: string) => {
+    if (!crossReferenceNames.includes(name)) throw new Error(`Unexpected resource: ${name}`);
+    const data = name.endsWith('mbti-pt')
+      ? [record('E')]
+      : name.endsWith('zodiac-pt')
+        ? { arbitraryKey: record('aries') }
+        : [record('lawful'), record('good'), record('neutral')];
+    return { data, isSuccess: true, isLoading: false, isError: false, error: null };
+  });
+  render(<TestimoniesTable {...makeProps()} />, { wrapper: Wrapper });
+  expect(screen.getByText('MBTI:').parentElement?.textContent).toBe('MBTI: E');
+  expect(screen.getByText('Zodiac:').parentElement?.textContent).toBe('Zodiac: aries');
+  expect(screen.getByText('Alignment:').parentElement?.textContent).toBe('Alignment: lawful, good');
+  expect(mocks.resource.mock.calls.map(([name]) => name)).toEqual(crossReferenceNames);
+});
+
+it.each([
+  { name: 'loading', isSuccess: false, isLoading: true, isError: false, label: 'Loading...' },
+  { name: 'failed', isSuccess: false, isLoading: true, isError: true, label: 'Error loading info' },
+])('reports a $name cross-reference instead of displaying partial Info', (status) => {
+  mocks.resource.mockImplementation((name: string) => {
+    if (!crossReferenceNames.includes(name)) throw new Error(`Unexpected resource: ${name}`);
+    return {
+      data: [],
+      isSuccess: true,
+      isLoading: false,
+      isError: false,
+      ...(name.endsWith('alignment-pt') ? status : {}),
+    };
+  });
+  render(<TestimoniesTable {...makeProps()} />, { wrapper: Wrapper });
+  expect(screen.getByText(status.label)).toBeTruthy();
 });
