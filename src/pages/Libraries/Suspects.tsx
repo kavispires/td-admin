@@ -3,12 +3,14 @@ import { PageLayout } from '@components/Layout';
 import { PageSider } from '@components/Layout/PageSider';
 import { SuspectsContent } from '@components/Suspects/SuspectsContent';
 import { SuspectsFilters } from '@components/Suspects/SuspectsFilters';
+import { useQueryParams } from '@hooks/useQueryParams';
 import { useResourceFirestoreData } from '@hooks/useResourceFirestoreData';
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { Layout } from 'antd';
 import { isEmpty } from 'lodash';
 
 function Suspects() {
+  const { is } = useQueryParams();
   const suspectsQuery = useResourceFirestoreData<SuspectCardData>({
     tdrResourceName: 'suspects',
     firestoreDocId: 'suspects',
@@ -36,7 +38,11 @@ function Suspects() {
         <Layout.Content className="content">
           <DataLoadingWrapper
             error={suspectsQuery.error || suspectsExtendedInfoQuery.error}
-            hasResponseData={!isEmpty(suspectsQuery.data) && !isEmpty(suspectsExtendedInfoQuery.data)}
+            hasResponseData={
+              is('display', 'stats')
+                ? suspectsQuery.isSuccess && suspectsExtendedInfoQuery.isSuccess
+                : !isEmpty(suspectsQuery.data) && !isEmpty(suspectsExtendedInfoQuery.data)
+            }
             isLoading={suspectsQuery.isLoading || suspectsExtendedInfoQuery.isLoading}
           >
             <SuspectsContent
