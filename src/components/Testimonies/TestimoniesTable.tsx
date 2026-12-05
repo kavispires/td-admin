@@ -1,12 +1,11 @@
 import { CloudSyncOutlined, FireFilled, SearchOutlined } from '@ant-design/icons';
 import { PageContent } from '@components/Common/PageContent';
 import type { useTestimoniesResource } from '@components/Testimonies/hooks/useTestimoniesResource';
+import { useTestimonyCrossReferences } from '@components/Testimonies/hooks/useTestimonyCrossReferences';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { useTableExpandableRows } from '@hooks/useTableExpandableRows';
 import { useTablePagination } from '@hooks/useTablePagination';
-import { useTDResource } from '@hooks/useTDResource';
-import type { TestimonyStatementCardData, TestimonyStatementExtendedInfoData } from '@types';
-import { RESOURCES_NAMES } from '@utils/resources-list';
+import type { TestimonyStatementCardData } from '@types';
 import {
   Button,
   Checkbox,
@@ -41,11 +40,7 @@ export function TestimoniesTable({
   const { token } = theme.useToken();
   const { queryParams, addParam } = useQueryParams();
   const [searchQuery, setSearchQuery] = useState('');
-  // Get Testimonies Extended Info
-  const testimoniesExtendedInfoQuery = useTDResource<TestimonyStatementExtendedInfoData>(
-    RESOURCES_NAMES.TESTIMONIES_EXTENDED_INFO,
-  );
-  const testimoniesExtendedData = testimoniesExtendedInfoQuery.data ?? {};
+  const crossReferencesQuery = useTestimonyCrossReferences();
   const availableSuspectIds = useMemo(() => Object.keys(filterAdultSuspects(suspects)), [suspects]);
   const totalSuspects = availableSuspectIds.length;
 
@@ -160,21 +155,21 @@ export function TestimoniesTable({
       dataIndex: 'alignment',
       key: 'alignment',
       render: (_, record) => {
-        if (testimoniesExtendedInfoQuery.isLoading) {
-          return <Typography.Text type="secondary">Loading...</Typography.Text>;
-        }
-        if (testimoniesExtendedInfoQuery.isError) {
+        if (crossReferencesQuery.isError) {
           return <Typography.Text type="danger">Error loading info</Typography.Text>;
         }
-        const testimonyExtendedData = testimoniesExtendedData[record.id];
-        if (!testimonyExtendedData) {
+        if (!crossReferencesQuery.isSuccess) {
+          return <Typography.Text type="secondary">Loading...</Typography.Text>;
+        }
+        const testimonyRelations = crossReferencesQuery.data[record.id];
+        if (!testimonyRelations) {
           return <Typography.Text type="secondary">No info</Typography.Text>;
         }
 
-        const mbti = testimonyExtendedData.mbti ? testimonyExtendedData.mbti.related.join(', ') : 'N/A';
-        const zodiac = testimonyExtendedData.zodiac ? testimonyExtendedData.zodiac.related.join(', ') : 'N/A';
-        const alignment = testimonyExtendedData.alignment
-          ? testimonyExtendedData.alignment.related.join(', ')
+        const mbti = testimonyRelations.mbti ? testimonyRelations.mbti.related.join(', ') : 'N/A';
+        const zodiac = testimonyRelations.zodiac ? testimonyRelations.zodiac.related.join(', ') : 'N/A';
+        const alignment = testimonyRelations.alignment
+          ? testimonyRelations.alignment.related.join(', ')
           : 'N/A';
         return (
           <Typography.Paragraph style={{ fontSize: '0.85em', marginBottom: 0 }}>

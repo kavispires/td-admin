@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import type { TestimonyAnswers } from '@components/Testimonies/hooks/useTestimoniesResource';
+import type { TestimonyTraitRelations } from '@components/Testimonies/hooks/useTestimonyCrossReferences';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import type { SuspectExtendedInfoData, TestimonyStatementExtendedInfoData } from '@types';
+import type { SuspectExtendedInfoData, TestimonyCrossReferenceData } from '@types';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createSuspectExtendedInfo } from './createSuspectExtendedInfo';
 import { useInferFieldsFromTestimonies } from './useInferFieldsFromTestimonies';
@@ -11,7 +12,10 @@ const mocks = vi.hoisted(() => ({
   resource: vi.fn(),
   message: { warning: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock('@hooks/useTDResource', () => ({ useTDResource: mocks.resource }));
+vi.mock('@hooks/useTDResource', () => ({
+  useTDResource: mocks.resource,
+  useTDResourceNonCollection: mocks.resource,
+}));
 vi.mock('@hooks/useResourceFirestoreData', () => ({ useResourceFirestoreData: vi.fn() }));
 vi.mock('antd', () => ({ App: { useApp: () => ({ message: mocks.message }) } }));
 
@@ -37,17 +41,34 @@ type ResourceStatus = { isSuccess: boolean; isLoading: boolean; isError: boolean
 const ready: ResourceStatus = { isSuccess: true, isLoading: false, isError: false, error: null };
 
 function setup(
-  info: Dictionary<TestimonyStatementExtendedInfoData> = {},
+  info: Dictionary<TestimonyTraitRelations> = {},
   answers: Dictionary<TestimonyAnswers> = {},
-  statuses: { info?: Partial<ResourceStatus>; answers?: Partial<ResourceStatus> } = {},
+  statuses: { [Source in 'mbti' | 'zodiac' | 'alignment' | 'answers']?: Partial<ResourceStatus> } = {},
 ) {
-  const queries = {
-    info: { ...ready, data: info, ...statuses.info },
+  const queries: {
+    [Source in 'mbti' | 'zodiac' | 'alignment']: ResourceStatus & {
+      data: TestimonyCrossReferenceData[] | Dictionary<TestimonyCrossReferenceData>;
+    };
+  } & { answers: ResourceStatus & { data: Dictionary<TestimonyAnswers> } } = {
+    mbti: { ...ready, data: toCrossReferences(info, 'mbti'), ...statuses.mbti },
+    zodiac: { ...ready, data: toCrossReferences(info, 'zodiac'), ...statuses.zodiac },
+    alignment: { ...ready, data: toCrossReferences(info, 'alignment'), ...statuses.alignment },
     answers: { ...ready, data: answers, ...statuses.answers },
   };
-  mocks.resource.mockImplementation((name: string) =>
-    name === 'testimonies-extended-info' ? queries.info : queries.answers,
-  );
+  mocks.resource.mockImplementation((name: string) => {
+    switch (name) {
+      case 'suspect-testimony-crossreference-mbti-pt':
+        return queries.mbti;
+      case 'suspect-testimony-crossreference-zodiac-pt':
+        return queries.zodiac;
+      case 'suspect-testimony-crossreference-alignment-pt':
+        return queries.alignment;
+      case 'testimony-answers':
+        return queries.answers;
+      default:
+        throw new Error(`Unexpected resource: ${name}`);
+    }
+  });
   const update = vi.fn();
   const hook = renderHook(() => useInferFieldsFromTestimonies(update));
   const infer = async (entry: SuspectExtendedInfoData = existing) => {
@@ -58,11 +79,38 @@ function setup(
   return { ...hook, infer, update, queries };
 }
 
+function toCrossReferences(
+  info: Dictionary<TestimonyTraitRelations>,
+  field: 'mbti' | 'zodiac' | 'alignment',
+) {
+  const result: Dictionary<TestimonyCrossReferenceData> = {};
+  for (const testimony of Object.values(info)) {
+    for (const kind of ['related', 'unrelated'] as const) {
+      for (const trait of testimony[field]?.[kind] ?? []) {
+        result[trait] ??= {
+          id: trait,
+          name: trait,
+          description: '',
+          relatedTestimonyIds: [],
+          unrelatedTestimonyIds: [],
+        };
+        const record = result[trait];
+        if (kind === 'related') record.relatedTestimonyIds.push(testimony.id);
+        else {
+          record.unrelatedTestimonyIds ??= [];
+          record.unrelatedTestimonyIds.push(testimony.id);
+        }
+      }
+    }
+  }
+  return Object.values(result);
+}
+
 function affirmativeAnswers(...ids: string[]): Dictionary<TestimonyAnswers> {
   return Object.fromEntries(ids.map((id) => [id, { [existing.id]: [4] }]));
 }
 
-it.each(['info', 'answers'] as const)(
+it.each(['mbti', 'zodiac', 'alignment', 'answers'] as const)(
   'does not stage fallback values while %s is loading',
   async (source) => {
     const { infer, update } = setup({}, {}, { [source]: { isSuccess: false, isLoading: true } });
@@ -72,7 +120,7 @@ it.each(['info', 'answers'] as const)(
   },
 );
 
-it.each(['info', 'answers'] as const)(
+it.each(['mbti', 'zodiac', 'alignment', 'answers'] as const)(
   'reports a failed %s resource without staging changes',
   async (source) => {
     const { infer, update } = setup(
@@ -93,7 +141,7 @@ it.each([
   { name: 'insufficient answers', values: [1] },
   { name: 'inconclusive answers', values: [1, 1, -1, -1] },
 ])('preserves existing fields for $name', async ({ values }) => {
-  const info: Dictionary<TestimonyStatementExtendedInfoData> = {
+  const info: Dictionary<TestimonyTraitRelations> = {
     q: { id: 'q', mbti: { related: ['E'], unrelated: ['I'] } },
   };
   const { infer, update } = setup(info, { q: { [existing.id]: values } });
@@ -102,7 +150,7 @@ it.each([
 });
 
 it('preserves unresolved fields while independently updating supported fields in canonical form', async () => {
-  const info: Dictionary<TestimonyStatementExtendedInfoData> = {
+  const info: Dictionary<TestimonyTraitRelations> = {
     q: {
       id: 'q',
       mbti: { related: ['E'], unrelated: ['I'] },
@@ -115,7 +163,7 @@ it('preserves unresolved fields while independently updating supported fields in
 });
 
 it('preserves a tied MBTI dimension and tied zodiac instead of choosing arbitrary defaults', async () => {
-  const info: Dictionary<TestimonyStatementExtendedInfoData> = {
+  const info: Dictionary<TestimonyTraitRelations> = {
     q: {
       id: 'q',
       mbti: { related: ['E', 'I', 'S', 'T', 'J'], unrelated: [] },
@@ -169,7 +217,7 @@ it.each([
 ] as const)(
   'uses symmetric neutral boundaries for $majority ($count:1)',
   async ({ majority, minority, count, expected }) => {
-    const info: Dictionary<TestimonyStatementExtendedInfoData> = Object.fromEntries(
+    const info: Dictionary<TestimonyTraitRelations> = Object.fromEntries(
       [...Array.from({ length: count }, () => majority), minority].map((alignment, index) => [
         `q-${index}`,
         { id: `q-${index}`, alignment: { related: [alignment], unrelated: [] } },
@@ -191,21 +239,16 @@ it('interprets negative directional alignment evidence without defaulting to Law
 });
 
 it('accepts individual-axis resource values expected by the previous scorer', async () => {
-  const { infer, update, rerender } = setup();
-  mocks.resource.mockImplementation((name: string) => ({
-    ...ready,
-    data:
-      name === 'testimonies-extended-info'
-        ? { q: { id: 'q', alignment: { related: ['lawful', 'good'], unrelated: [] } } }
-        : affirmativeAnswers('q'),
-  }));
-  rerender();
+  const { infer, update } = setup(
+    { q: { id: 'q', alignment: { related: ['lawful', 'good'], unrelated: [] } } },
+    affirmativeAnswers('q'),
+  );
   await infer();
   expect(update).toHaveBeenCalledExactlyOnceWith(existing.id, { ...existing, alignment: 'lawful-good' });
 });
 
 it('retains the +3 positive scoring weight and preserves unrelated fields', async () => {
-  const info: Dictionary<TestimonyStatementExtendedInfoData> = {
+  const info: Dictionary<TestimonyTraitRelations> = {
     positive: {
       id: 'positive',
       mbti: { related: ['I', 'N', 'T', 'J'], unrelated: ['E', 'S', 'F', 'P'] },
@@ -241,4 +284,61 @@ it('can infer after loading finishes and avoids staging unchanged results', asyn
   await infer();
   expect(update).not.toHaveBeenCalled();
   expect(mocks.message.info).toHaveBeenCalled();
+});
+
+it('uses record IDs across published arrays/dictionaries, optional unrelated lists, and duplicate mappings', async () => {
+  const { infer, update, queries, rerender } = setup({}, affirmativeAnswers('q'));
+  queries.mbti.data = ['E', 'I', 'S', 'T', 'J'].map((id) => ({
+    id,
+    name: id,
+    description: '',
+    relatedTestimonyIds: id === 'E' ? ['q', 'q', 'q'] : ['q'],
+  }));
+  queries.zodiac.data = {
+    arbitraryKey: { id: 'Aries', name: 'Aries', description: '', relatedTestimonyIds: ['q'] },
+  };
+  queries.alignment.data = [{ id: 'neutral', name: 'Neutral', description: '', relatedTestimonyIds: ['q'] }];
+  rerender();
+  await infer();
+  expect(update).toHaveBeenCalledExactlyOnceWith(existing.id, {
+    ...existing,
+    zodiacSign: 'aries',
+  });
+});
+
+it('preserves alignment when only bookkeeping neutral testimonies have answers', async () => {
+  const { infer, update } = setup(
+    { q: { id: 'q', alignment: { related: ['neutral'], unrelated: [] } } },
+    affirmativeAnswers('q'),
+  );
+  await infer();
+  expect(update).not.toHaveBeenCalled();
+});
+
+it('does not let bookkeeping neutral testimonies dilute directional alignment evidence', async () => {
+  const info: Dictionary<TestimonyTraitRelations> = {
+    direction: { id: 'direction', alignment: { related: ['lawful', 'good'], unrelated: [] } },
+    reviewed1: { id: 'reviewed1', alignment: { related: ['neutral'], unrelated: [] } },
+    reviewed2: { id: 'reviewed2', alignment: { related: ['neutral'], unrelated: [] } },
+    reviewed3: { id: 'reviewed3', alignment: { related: ['neutral'], unrelated: [] } },
+  };
+  const { infer, update } = setup(info, affirmativeAnswers(...Object.keys(info)));
+  await infer();
+  expect(update).toHaveBeenCalledExactlyOnceWith(existing.id, { ...existing, alignment: 'lawful-good' });
+});
+
+it.each([
+  { answer: -4, expected: 'aries' },
+  { answer: 4, expected: existing.zodiacSign },
+])('scores an unrelated testimony answer of $answer correctly', async ({ answer, expected }) => {
+  const { infer, update } = setup(
+    { q: { id: 'q', zodiac: { related: [], unrelated: ['Aries'] } } },
+    { q: { [existing.id]: [answer] } },
+  );
+  await infer();
+  if (expected === existing.zodiacSign) {
+    expect(update).not.toHaveBeenCalled();
+  } else {
+    expect(update).toHaveBeenCalledExactlyOnceWith(existing.id, { ...existing, zodiacSign: expected });
+  }
 });
