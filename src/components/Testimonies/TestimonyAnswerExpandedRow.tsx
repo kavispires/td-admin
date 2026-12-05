@@ -63,7 +63,7 @@ export function TestimonyAnswerExpandedRow({
       return orderBy(
         res,
         [
-          (o) => (Number(o.suspectCardId.split('-')[1]) > 200 ? 0 : 1),
+          (o) => (Number(o.suspectCardId.split('-')[1]) > 390 ? 0 : 1),
           (o) => Number(o.suspectCardId.split('-')[1]),
         ],
         ['asc', 'asc'],
