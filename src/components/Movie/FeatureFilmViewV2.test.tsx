@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { App, ConfigProvider } from 'antd';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { FeatureFilmViewV2 } from './FeatureFilmViewV2';
@@ -111,9 +112,25 @@ it('preserves the previous prompt and disables generation while language resourc
       </App>
     </ConfigProvider>,
   );
+
   expect(screen.getByRole('button', { name: 'Create Feature Film' }).hasAttribute('disabled')).toBe(true);
   expect(screen.getByRole('button', { name: 'Create TV Show' }).hasAttribute('disabled')).toBe(true);
   expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(prompt);
+});
+
+it('uses the chosen episode count only for the next show', () => {
+  render(view());
+  fireEvent.click(screen.getByRole('radio', { name: '6' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create TV Show' }));
+  const prompt = screen.getByRole('textbox', { name: 'Generated prompt' }).textContent;
+  expect(prompt).toContain('6-episode TV show');
+  expect(screen.getByText('TV show · 6 episodes')).toBeTruthy();
+  fireEvent.click(screen.getByRole('radio', { name: '10' }));
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(prompt);
+  fireEvent.click(screen.getByRole('button', { name: 'Create TV Show' }));
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toContain(
+    '10-episode TV show',
+  );
 });
 
 it('renders a generated cast when published suspects have no persona', () => {
@@ -127,3 +144,67 @@ it('renders a generated cast when published suspects have no persona', () => {
   expect(screen.getByRole('heading', { name: 'Cast · 5 characters' })).toBeTruthy();
   expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toContain('Fato:');
 });
+
+it('casts only selected decks, maps Animal to pet, and applies changes only on generation', async () => {
+  const db = makeMovieDatabase();
+  const decks = ['adult', 'teen', 'kid', 'other', 'pet'];
+  const baseActors = Object.values(db.suspects);
+  db.suspects = Object.fromEntries(
+    decks.flatMap((deck, deckIndex) =>
+      baseActors.map((actor, index) => {
+        const id = `us-${deckIndex * 100 + index + 1}`;
+        return [id, { ...actor, id, deck }];
+      }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(view(db));
+  expect(screen.getByText('60 eligible suspects. Applies to the next production only.')).toBeTruthy();
+  for (const label of ['Adult', 'Teen', 'Kid', 'Other', 'Animal']) {
+    expect(screen.getByText(label, { selector: '.ant-select-selection-item-content' })).toBeTruthy();
+  }
+  async function toggleDeck(label: string) {
+    await user.click(screen.getByRole('combobox', { name: 'Casting decks' }));
+    await user.click(
+      await screen.findByText(label, {
+        selector: '.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option-content',
+      }),
+    );
+    await user.keyboard('{Escape}');
+  }
+  for (const label of ['Adult', 'Teen', 'Kid', 'Other']) await toggleDeck(label);
+  expect(screen.getByText('12 eligible suspects. Applies to the next production only.')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Create Feature Film' }));
+  const cast = within(screen.getByRole('region', { name: 'Cast' }));
+  expect(
+    cast
+      .getAllByText(/^Artwork /)
+      .every((element) =>
+        Object.values(db.suspects).some(
+          (actor) => actor.deck === 'pet' && element.textContent === `Artwork ${actor.id}`,
+        ),
+      ),
+  ).toBe(true);
+  const prompt = screen.getByRole('textbox', { name: 'Generated prompt' }).textContent;
+  await toggleDeck('Teen');
+  expect(screen.getByText('24 eligible suspects. Applies to the next production only.')).toBeTruthy();
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(prompt);
+  await user.click(screen.getByRole('button', { name: 'Create TV Show' }));
+  expect(cast.getAllByText(/^Artwork /)).toHaveLength(10);
+  expect(
+    cast
+      .getAllByText(/^Artwork /)
+      .every((element) =>
+        Object.values(db.suspects).some(
+          (actor) => ['teen', 'pet'].includes(actor.deck) && element.textContent === `Artwork ${actor.id}`,
+        ),
+      ),
+  ).toBe(true);
+  const showPrompt = screen.getByRole('textbox', { name: 'Generated prompt' }).textContent;
+  await toggleDeck('Teen');
+  await toggleDeck('Animal');
+  expect(screen.getByText('0 eligible suspects. Applies to the next production only.')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Create Feature Film' }));
+  expect(screen.getByText('Not enough unique actors: need 5.')).toBeTruthy();
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(showPrompt);
+}, 15000);

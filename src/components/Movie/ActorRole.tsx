@@ -53,6 +53,7 @@ export function ActorRole({ role, language }: ActorRoleProps) {
         </Flex>
       </Flex>
       <Divider />
+      {role.characterDescription && <Typography.Paragraph>{role.characterDescription}</Typography.Paragraph>}
       <Typography.Title level={5}>{language === 'pt' ? 'Fato' : 'Fact'}</Typography.Title>
       <Typography.Paragraph>{role.fact.statement}</Typography.Paragraph>
       <Tag color={role.fact.probable ? 'orange' : role.fact.answer === 'yes' ? 'green' : 'red'}>
