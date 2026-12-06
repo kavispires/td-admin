@@ -1,15 +1,19 @@
-import { ResponseState } from '@components/Common';
 import { DataLoadingWrapper } from '@components/DataLoadingWrapper';
 import { PageLayout } from '@components/Layout';
-import { PageSider } from '@components/Layout/PageSider';
 import { FeatureFilmViewV2 } from '@components/Movie/FeatureFilmViewV2';
+import type { MovieActor } from '@components/Movie/generateFeatureFilm';
+import {
+  type TestimonyAnswers,
+  testimoniesDeserializer,
+} from '@components/Testimonies/hooks/useTestimoniesResource';
 import { useQueryParams } from '@hooks/useQueryParams';
 import { useTDResource, useTDResourceNonCollection } from '@hooks/useTDResource';
+import { keepPreviousData } from '@tanstack/react-query';
 import type {
+  CharacterArchetypeData,
   ItemData,
   MovieCardData,
   MovieGenres,
-  SuspectCardData,
   SuspectExtendedInfoData,
   TestimonyStatementCardData,
 } from '@types';
@@ -17,78 +21,78 @@ import { RESOURCES_NAMES } from '@utils/resources-list';
 import { Layout } from 'antd';
 
 function MovieMaker() {
-  const { queryParams } = useQueryParams({ language: 'pt' });
-  const language = (queryParams.get('language') ?? 'pt') as Language;
+  const { queryParams, addParam } = useQueryParams({ language: 'pt' });
+  const language = queryParams.get('language') === 'en' ? 'en' : 'pt';
   // Gather movie title
-  const movieTitleQuery = useTDResource<MovieCardData>(`movies-${language}`);
+  const movieTitleQuery = useTDResource<MovieCardData>(`movies-${language}`, {
+    placeholderData: keepPreviousData,
+  });
   // Gather movie genres
   const movieGenresQuery = useTDResourceNonCollection<MovieGenres>(RESOURCES_NAMES.MOVIE_GENRES);
   // Gather movie actors
-  const movieActorsQuery = useTDResource<SuspectCardData>(RESOURCES_NAMES.SUSPECTS);
+  const movieActorsQuery = useTDResource<MovieActor>(RESOURCES_NAMES.SUSPECTS);
   // Gather extended info about suspects
   const suspectsExtendedQuery = useTDResource<SuspectExtendedInfoData>(
     RESOURCES_NAMES.SUSPECTS_EXTENDED_INFO,
   );
-  // Gather character traits
-  const characterTraitsQuery = useTDResource<TestimonyStatementCardData>(
-    `${RESOURCES_NAMES.TESTIMONY_STATEMENTS}-${language}`,
+  const testimoniesQuery = useTDResource<TestimonyStatementCardData>(
+    `${RESOURCES_NAMES.TESTIMONY_STATEMENTS}-pt`,
+  );
+  const answersQuery = useTDResource<TestimonyAnswers, Dictionary<string>>(
+    RESOURCES_NAMES.TESTIMONY_ANSWERS,
+    { select: testimoniesDeserializer },
+  );
+  const archetypesQuery = useTDResource<CharacterArchetypeData>(
+    `${RESOURCES_NAMES.CHARACTER_ARCHETYPES}-${language}`,
+    { placeholderData: keepPreviousData },
   );
   // Gather items
   const itemsQuery = useTDResource<ItemData>(RESOURCES_NAMES.ITEMS);
 
-  const hasResponseData =
-    movieTitleQuery.hasResponseData &&
-    movieGenresQuery.hasResponseData &&
-    movieActorsQuery.hasResponseData &&
-    suspectsExtendedQuery.hasResponseData &&
-    itemsQuery.hasResponseData &&
-    characterTraitsQuery.hasResponseData;
-  const isLoading =
-    movieTitleQuery.isLoading ||
-    movieGenresQuery.isLoading ||
-    movieActorsQuery.isLoading ||
-    suspectsExtendedQuery.isLoading ||
-    itemsQuery.isLoading ||
-    characterTraitsQuery.isLoading;
-  const error =
-    movieTitleQuery.error ||
-    movieGenresQuery.error ||
-    movieActorsQuery.error ||
-    suspectsExtendedQuery.error ||
-    itemsQuery.error ||
-    characterTraitsQuery.error;
+  const queries = [
+    movieTitleQuery,
+    movieGenresQuery,
+    movieActorsQuery,
+    suspectsExtendedQuery,
+    itemsQuery,
+    testimoniesQuery,
+    answersQuery,
+    archetypesQuery,
+  ];
+  const hasResponseData = queries.every((query) => query.isSuccess);
+  const isLoading = queries.some((query) => query.isLoading);
+  const error = queries.find((query) => query.error)?.error ?? null;
 
   return (
     <PageLayout title="Movie Maker">
-      <Layout hasSider>
-        <PageSider>
-          <ResponseState
-            error={error}
-            hasResponseData={hasResponseData}
-            isLoading={isLoading}
-          />
-        </PageSider>
-
-        <Layout.Content className="content">
-          <DataLoadingWrapper
-            error={error}
-            hasResponseData={hasResponseData}
-            isLoading={isLoading}
-          >
-            {movieGenresQuery.data && (
-              <FeatureFilmViewV2
-                actorsExtendedInfo={suspectsExtendedQuery.data ?? {}}
-                characterTraits={characterTraitsQuery.data ?? {}}
-                items={itemsQuery.data}
-                language={language}
-                movieActors={movieActorsQuery.data ?? {}}
-                movieGenres={movieGenresQuery.data}
-                movieTitles={movieTitleQuery.data ?? {}}
-              />
-            )}
-          </DataLoadingWrapper>
-        </Layout.Content>
-      </Layout>
+      <Layout.Content
+        className="content"
+        style={{ minWidth: 0 }}
+      >
+        <DataLoadingWrapper
+          error={error}
+          hasResponseData={hasResponseData}
+          isLoading={isLoading}
+        >
+          {hasResponseData && !error && movieGenresQuery.data && (
+            <FeatureFilmViewV2
+              canGenerate={!movieTitleQuery.isPlaceholderData && !archetypesQuery.isPlaceholderData}
+              database={{
+                suspectsExtended: suspectsExtendedQuery.data,
+                testimonies: testimoniesQuery.data,
+                testimonyAnswers: answersQuery.data,
+                archetypes: archetypesQuery.data,
+                items: itemsQuery.data,
+                suspects: movieActorsQuery.data,
+                genresData: movieGenresQuery.data,
+                movies: movieTitleQuery.data,
+              }}
+              language={language}
+              onLanguageChange={(value) => addParam('language', value)}
+            />
+          )}
+        </DataLoadingWrapper>
+      </Layout.Content>
     </PageLayout>
   );
 }
