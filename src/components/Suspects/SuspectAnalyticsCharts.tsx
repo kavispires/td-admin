@@ -3,7 +3,7 @@ import { Button, Card, Empty, Flex, Table, Typography, theme } from 'antd';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { AnalyticsDistribution } from './suspectAnalytics';
+import { type AnalyticsDistribution, MISSING_CATEGORY } from './suspectAnalytics';
 
 export type AnalyticsDisplayMode = 'count' | 'percent';
 
@@ -20,6 +20,8 @@ type AnalyticsChartProps = {
   mode?: AnalyticsDisplayMode;
   /** Explanation specific to this analysis. */
   description?: ReactNode;
+  /** Use a category palette instead of one color; missing values stay grey. */
+  colorful?: boolean;
 };
 
 export function SuspectAnalyticsChart({
@@ -27,10 +29,31 @@ export function SuspectAnalyticsChart({
   distribution,
   mode = 'count',
   description,
+  colorful = false,
 }: AnalyticsChartProps) {
   const { token } = theme.useToken();
   const [table, setTable] = useState(false);
   const { categories, total, multiValue, omitted } = distribution;
+  const colors = [
+    token.blue7,
+    token.green7,
+    token.purple7,
+    token.orange7,
+    token.cyan7,
+    token.magenta7,
+    token.red7,
+    token.gold7,
+    token.volcano7,
+    token.geekblue7,
+  ];
+  const chartData = categories.map((category, index) => ({
+    ...category,
+    fill: colorful
+      ? category.key === MISSING_CATEGORY
+        ? token.colorTextQuaternary
+        : colors[index % colors.length]
+      : token.colorPrimary,
+  }));
   return (
     <Card
       extra={
@@ -97,7 +120,7 @@ export function SuspectAnalyticsChart({
               width="100%"
             >
               <BarChart
-                data={categories}
+                data={chartData}
                 layout="vertical"
                 margin={{ left: 0, right: 12, top: 8 }}
               >
