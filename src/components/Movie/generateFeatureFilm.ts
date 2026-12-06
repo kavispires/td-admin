@@ -36,6 +36,13 @@ export type FeatureFilmRole = {
   id: string;
   title: DualLanguageValue;
   description: DualLanguageValue;
+  characterDescription?: string;
+};
+
+export type ShowEpisodes = 6 | 8 | 10;
+export type StoryObject = {
+  item: ItemData;
+  purpose: 'story' | 'climax' | 'red-herring';
 };
 
 export type FeatureFilm = {
@@ -46,7 +53,8 @@ export type FeatureFilm = {
   castingRoles: FeatureFilmRole[];
   features: MovieGenres['features'][string][];
   rating: number;
-  props: ItemData[];
+  props: StoryObject[];
+  episodes?: ShowEpisodes;
   prompt: string;
 };
 
@@ -72,6 +80,121 @@ const POSITIVE_ROLES = [
   'expert',
 ];
 const NEGATIVE_ROLES = ['antagonist', 'villain', 'henchman', 'mastermind', 'rival'];
+
+type MovieRole = MovieGenres['roles'][string];
+
+function isSexualizedRole(role: MovieRole) {
+  return (
+    ['eye-candy', 'sex-symbol', 'seducer', 'seductress'].includes(role.id) ||
+    ['sexual', 'sexualized'].includes(role.type)
+  );
+}
+
+function isRomanticRole(role: MovieRole) {
+  return (
+    ['love-interest', 'romantic-interest', 'romantic-partner'].includes(role.id) ||
+    ['love', 'romantic'].includes(role.type)
+  );
+}
+
+function isAdultActor(actor: MovieActor) {
+  return actor.deck === 'adult' && Number.parseInt(actor.age, 10) >= 18;
+}
+
+export function formatStoryObjectPurpose(purpose: StoryObject['purpose'], language: Language) {
+  const labels = {
+    story: { pt: 'História principal', en: 'Overall story' },
+    climax: { pt: 'Chave do clímax', en: 'Climax key' },
+    'red-herring': { pt: 'Pista falsa', en: 'Red herring' },
+  };
+  return labels[purpose][language];
+}
+
+export function getProductionRoleIds(
+  type: FeatureFilm['type'],
+  genres: MovieGenres,
+  genre: FeatureFilm['genre'],
+  subGenre: FeatureFilm['subGenre'],
+) {
+  const required = uniq([...genre.rolesIds, ...subGenre.rolesIds]);
+  if (required.some((id) => !genres.roles[id])) {
+    throw new Error('A selected genre references an unavailable character role.');
+  }
+  if (
+    required.some((id) => isRomanticRole(genres.roles[id]) || isSexualizedRole(genres.roles[id])) &&
+    !required.includes('protagonist')
+  ) {
+    if (!genres.roles.protagonist) throw new Error('Romantic roles require an available protagonist role.');
+    required.unshift('protagonist');
+  }
+  const count = type === 'show' ? 10 : 5;
+  const roleIds = [
+    ...required,
+    ...sampleSize(
+      Object.keys(genres.roles).filter((id) => !required.includes(id)),
+      Math.max(0, count - required.length),
+    ),
+  ];
+  if (
+    roleIds.some((id) => isRomanticRole(genres.roles[id]) || isSexualizedRole(genres.roles[id])) &&
+    !roleIds.includes('protagonist')
+  ) {
+    if (!genres.roles.protagonist) throw new Error('Romantic roles require an available protagonist role.');
+    roleIds.unshift('protagonist');
+  }
+  if (roleIds.length < count) throw new Error(`Not enough unique character roles: need at least ${count}.`);
+  return orderBy(
+    roleIds,
+    (id) =>
+      id === 'protagonist'
+        ? 0
+        : isSexualizedRole(genres.roles[id])
+          ? 1
+          : isRomanticRole(genres.roles[id])
+            ? 2
+            : 3,
+    'asc',
+  );
+}
+
+/**
+ * Reserves deck-compatible partners before unconstrained cast members.
+ * Protagonist candidates must leave enough same-deck actors for every related role.
+ */
+export function getCastingCandidates(
+  roleId: string,
+  roleIds: string[],
+  roles: MovieGenres['roles'],
+  suspects: Dictionary<MovieActor>,
+  chosen: Dictionary<MovieActor>,
+) {
+  const used = new Set(Object.values(chosen).map((actor) => actor.id));
+  const available = uniqBy(Object.values(suspects), 'id').filter((actor) => !used.has(actor.id));
+  const role = roles[roleId];
+  if (!role) throw new Error(`Unavailable character role: ${roleId}.`);
+  const relatedCount = roleIds.filter(
+    (id) => isRomanticRole(roles[id]) || isSexualizedRole(roles[id]),
+  ).length;
+  const sexualizedCount = roleIds.filter((id) => isSexualizedRole(roles[id])).length;
+  if (roleId === 'protagonist') {
+    return available.filter(
+      (actor) =>
+        (!sexualizedCount || isAdultActor(actor)) &&
+        available.filter((candidate) => candidate.deck === actor.deck).length >= relatedCount + 1 &&
+        (!sexualizedCount ||
+          available.filter((candidate) => candidate.deck === actor.deck && isAdultActor(candidate)).length >=
+            sexualizedCount + 1),
+    );
+  }
+  if (isRomanticRole(role) || isSexualizedRole(role)) {
+    const protagonist = chosen.protagonist;
+    return available.filter(
+      (actor) =>
+        protagonist && actor.deck === protagonist.deck && (!isSexualizedRole(role) || isAdultActor(actor)),
+    );
+  }
+  return available;
+}
 
 /**
  * Draws from the largest remaining groups so early choices cannot strand later characters.
@@ -109,6 +232,7 @@ export function generateFeatureFilm(
   type: 'movie' | 'show',
   language: Language,
   db: FeatureFilmDatabase,
+  episodes: ShowEpisodes = 8,
 ): FeatureFilm {
   const prefix = sample(Object.values(db.movies).filter((movie) => movie.prefix.trim()));
   const suffix = sample(Object.values(db.movies).filter((movie) => movie.suffix.trim()));
@@ -118,21 +242,7 @@ export function generateFeatureFilm(
     throw new Error('Movie titles, genres, and subgenres are required to generate a production.');
   }
 
-  const requiredRoleIds = uniq([...genre.rolesIds, ...subGenre.rolesIds]);
-  if (requiredRoleIds.some((id) => !db.genresData.roles[id])) {
-    throw new Error('A selected genre references an unavailable character role.');
-  }
-  const targetCount = type === 'show' ? 10 : 5;
-  const roleIds = [
-    ...requiredRoleIds,
-    ...sampleSize(
-      Object.keys(db.genresData.roles).filter((id) => !requiredRoleIds.includes(id)),
-      Math.max(0, targetCount - requiredRoleIds.length),
-    ),
-  ];
-  if (roleIds.length < targetCount) {
-    throw new Error(`Not enough unique character roles: need at least ${targetCount}.`);
-  }
+  const roleIds = getProductionRoleIds(type, db.genresData, genre, subGenre);
   const count = roleIds.length;
   const actors = uniqBy(Object.values(db.suspects), 'id');
   const statements = uniqBy(
@@ -146,17 +256,33 @@ export function generateFeatureFilm(
   if (archetypes.length < count * 3) {
     throw new Error(`Not enough unique archetypes: need ${count * 3} for ${count} characters.`);
   }
-  const propsCount = type === 'show' ? 6 : 2;
+  const propsCount = 3;
   const items = uniqBy(Object.values(db.items), 'id');
   if (items.length < propsCount) throw new Error(`Not enough unique key objects: need ${propsCount}.`);
 
-  const cast = sampleSize(actors, count);
-  const facts = sampleSize(uniqueStatements, count);
+  const chosen: Dictionary<MovieActor> = {};
+  for (const roleId of roleIds) {
+    const actor = sample(getCastingCandidates(roleId, roleIds, db.genresData.roles, db.suspects, chosen));
+    if (!actor)
+      throw new Error(
+        `No compatible suspect is available for ${db.genresData.roles[roleId].title[language]}.`,
+      );
+    chosen[roleId] = actor;
+  }
+  const cast = roleIds.map((id) => chosen[id]);
+  const remainingStatements = shuffle(uniqueStatements);
+  const facts: Dictionary<TestimonyStatementCardData> = {};
+  for (const actor of orderBy(cast, (entry) => (isAdultActor(entry) ? 1 : 0), 'asc')) {
+    const index = remainingStatements.findIndex((statement) => isAdultActor(actor) || !statement.nsfw);
+    if (index < 0)
+      throw new Error('Not enough age-appropriate unique testimony facts for the selected cast.');
+    facts[actor.id] = remainingStatements.splice(index, 1)[0];
+  }
   const personalities = allocateArchetypes(archetypes, count);
   const castingRoles = roleIds.map((roleId, index): FeatureFilmRole => {
     const role = db.genresData.roles[roleId];
     const actor = cast[index];
-    const statement = facts[index];
+    const statement = facts[actor.id];
     const { enoughData, projection } = calculateSuspectAnswersData(
       actor.id,
       statement.id,
@@ -182,6 +308,7 @@ export function generateFeatureFilm(
       id: role.id,
       title: role.title,
       description: role.description,
+      characterDescription: db.suspectsExtended[actor.id]?.description?.trim(),
       persona: actor.persona,
       fact: { testimonyId: statement.id, statement: statement.statement.trim(), answer, probable: !defined },
       personality,
@@ -189,7 +316,8 @@ export function generateFeatureFilm(
   });
   const movieTitle = `${prefix.prefix} ${suffix.suffix}`;
   const features = sampleSize(Object.values(db.genresData.features), random(0, 2));
-  const props = sampleSize(items, propsCount);
+  const purposes: StoryObject['purpose'][] = ['story', 'climax', 'red-herring'];
+  const props = sampleSize(items, propsCount).map((item, index) => ({ item, purpose: purposes[index] }));
   const rating = genre.rating + subGenre.rating + sumBy(features, 'rating');
   const castPrompt = castingRoles
     .map((role) => {
@@ -199,28 +327,25 @@ export function generateFeatureFilm(
         .join(', ');
       return [
         `- **${role.actor.name[language]}**${demographics ? ` [${demographics}]` : ''} (${role.title[language]}): ${role.description[language]}`,
-        ...(role.persona?.[language] ? [`  Persona: ${role.persona[language]}`] : []),
+        ...(role.characterDescription
+          ? [`  ${language === 'pt' ? 'Descrição' : 'Description'}: ${role.characterDescription}`]
+          : []),
+        ...(role.persona?.[language]
+          ? [`  ${language === 'pt' ? 'Persona provável' : 'Likely persona'}: ${role.persona[language]}`]
+          : []),
         `  ${language === 'pt' ? 'Fato' : 'Fact'}: "${role.fact.statement}" — ${formatCharacterFact(role.fact, language)}.`,
         `  ${language === 'pt' ? 'Personalidade' : 'Personality'}:`,
         ...role.personality.map(({ archetype, polarity }) => {
           const aspect = archetype[polarity];
-          const label =
-            language === 'pt'
-              ? polarity === 'positive'
-                ? 'Positivo'
-                : 'Negativo'
-              : polarity === 'positive'
-                ? 'Positive'
-                : 'Negative';
-          return `  - ${archetype.name} (${label}): ${aspect.aspect}. ${aspect.description}`;
+          return `  - ${archetype.name}: ${aspect.aspect}. ${aspect.description}`;
         }),
       ].join('\n');
     })
     .join('\n');
   const prompt = [
     language === 'pt'
-      ? `Você é um roteirista premiado. Crie um outline detalhado para ${type === 'show' ? 'uma série de TV com 8 episódios' : 'um filme'}.`
-      : `You are an award-winning screenwriter. Create a detailed outline for a ${type === 'show' ? '8-episode TV show' : 'feature film'}.`,
+      ? `Você é um roteirista premiado. Crie um outline detalhado para ${type === 'show' ? `uma série de TV com ${episodes} episódios` : 'um filme'}.`
+      : `You are an award-winning screenwriter. Create a detailed outline for a ${type === 'show' ? `${episodes}-episode TV show` : 'feature film'}.`,
     `${language === 'pt' ? 'Título' : 'Title'}: "${movieTitle}"`,
     `${language === 'pt' ? 'Gênero' : 'Genre'}: ${genre.name[language]} / ${subGenre.name[language]}`,
     `${language === 'pt' ? 'Características' : 'Features'}: ${features.map((feature) => feature.name[language]).join(', ') || (language === 'pt' ? 'Nenhuma' : 'None')}`,
@@ -228,21 +353,37 @@ export function generateFeatureFilm(
     language === 'pt'
       ? '**ITENS (Introduza-os gradualmente):**'
       : '**MANDATORY PROPS (Introduce gradually):**',
-    ...props.map((item) => `- ${item.name[language]}`),
+    ...props.map(
+      ({ item, purpose }) => `- ${formatStoryObjectPurpose(purpose, language)}: ${item.name[language]}`,
+    ),
+    language === 'pt'
+      ? 'Use o primeiro objeto na história principal, o segundo como chave do clímax e o terceiro como pista falsa que desvia a atenção.'
+      : 'Use the first object in the overall story, the second as the key to the climax, and the third as a misleading red herring.',
     '',
     language === 'pt' ? '**ELENCO (Introduza-os gradualmente):**' : '**CAST (Introduce gradually):**',
     language === 'pt'
-      ? 'Fatos: Sim significa que a afirmação se aplica; Não significa que não se aplica. Provavelmente indica uma suposição ficcional, não uma resposta definida. Respeite os aspectos positivos e negativos de cada personalidade.'
-      : 'Facts are in Portuguese: Yes means the statement applies; No means it does not apply. Probably marks a fictional assumption, not a defined answer. Respect each personality’s positive and negative aspects.',
+      ? 'Fatos: Sim significa que a afirmação se aplica; Não significa que não se aplica. Provavelmente indica uma suposição ficcional, não uma resposta definida. Respeite os aspectos de cada personalidade.'
+      : 'Facts are in Portuguese: Yes means the statement applies; No means it does not apply. Probably marks a fictional assumption, not a defined answer. Respect each personality’s selected aspects.',
     castPrompt,
     '',
     type === 'show'
       ? language === 'pt'
-        ? '**ESTRUTURA:** 8 episódios com introdução gradual.'
-        : '**STRUCTURE:** 8 episodes with gradual introduction.'
+        ? `**ESTRUTURA:** ${episodes} episódios com introdução gradual.`
+        : `**STRUCTURE:** ${episodes} episodes with gradual introduction.`
       : language === 'pt'
         ? '**ESTRUTURA:** Três atos (Início, Meio, Fim).'
         : '**STRUCTURE:** Three acts (Beginning, Middle, End).',
   ].join('\n');
-  return { movieTitle, type, genre, subGenre, features, rating, props, castingRoles, prompt };
+  return {
+    movieTitle,
+    type,
+    genre,
+    subGenre,
+    features,
+    rating,
+    props,
+    castingRoles,
+    prompt,
+    episodes: type === 'show' ? episodes : undefined,
+  };
 }

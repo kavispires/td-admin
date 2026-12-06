@@ -1,3 +1,4 @@
+import { createSuspectExtendedInfo } from '@components/Suspects/createSuspectExtendedInfo';
 import { random } from 'lodash';
 import { afterEach, expect, it, vi } from 'vitest';
 import { generateFeatureFilm } from './generateFeatureFilm';
@@ -36,7 +37,9 @@ it.each(['movie', 'show'] as const)(
       ),
     ).toBe(true);
     expect(new Set(film.castingRoles.map((role) => role.actor.id)).size).toBe(count);
-    expect(film.props).toHaveLength(type === 'movie' ? 2 : 6);
+    expect(film.props).toHaveLength(3);
+    expect(film.props.map(({ purpose }) => purpose)).toEqual(['story', 'climax', 'red-herring']);
+    expect(new Set(film.props.map(({ item }) => item.id)).size).toBe(3);
     expect(film.rating).toBe(5 + film.features.length);
     expect(film.prompt).toContain(type === 'movie' ? 'Three acts' : '8 episodes');
     expect(db.archetypes).toEqual(makeMovieDatabase().archetypes);
@@ -202,4 +205,80 @@ it.each(['pt', 'en'] as const)('generates %s prompts for published suspects with
   expect(film.prompt).not.toContain('Persona:');
   expect(film.prompt).not.toContain('undefined');
   expect(film.prompt).toContain(language === 'pt' ? 'Fato:' : 'Fact:');
+});
+
+it('uses character descriptions and likely personas without polarity labels in the prompt', () => {
+  const db = makeMovieDatabase();
+  for (const actor of Object.values(db.suspects)) {
+    actor.persona = { pt: 'Investigador', en: 'Investigator' };
+    db.suspectsExtended[actor.id] = {
+      ...createSuspectExtendedInfo(actor.id),
+      description: `Portrait ${actor.id}`,
+    };
+  }
+  const film = generateFeatureFilm('movie', 'en', db);
+  for (const role of film.castingRoles) {
+    expect(role.characterDescription).toBe(`Portrait ${role.actor.id}`);
+    expect(film.prompt).toContain(`Description: Portrait ${role.actor.id}`);
+  }
+  expect(film.prompt).toContain('Likely persona: Investigator');
+  expect(film.prompt).not.toMatch(/\((Positive|Negative)\)/);
+  expect(film.prompt).toContain('Overall story:');
+  expect(film.prompt).toContain('Climax key:');
+  expect(film.prompt).toContain('Red herring:');
+});
+
+it.each([6, 8, 10] as const)('uses %s episodes in TV-show instructions and result', (episodes) => {
+  const film = generateFeatureFilm('show', 'en', makeMovieDatabase(), episodes);
+  expect(film.episodes).toBe(episodes);
+  expect(film.prompt).toContain(`${episodes}-episode TV show`);
+  expect(film.prompt).toContain(`${episodes} episodes with gradual introduction`);
+});
+
+it('keeps every romantic role in the protagonist deck and reserves compatible partners', () => {
+  const db = makeMovieDatabase();
+  db.genresData.roles.romance = {
+    ...db.genresData.roles.sidekick,
+    id: 'romance',
+    type: 'love',
+  };
+  db.genresData.genres.drama.rolesIds = ['protagonist', 'romance', 'mentor', 'rival', 'antagonist'];
+  Object.values(db.suspects).forEach((actor, index) => {
+    actor.deck = index < 6 ? 'adult' : 'kid';
+  });
+  for (let run = 0; run < 10; run++) {
+    const film = generateFeatureFilm('movie', 'en', db);
+    const protagonist = film.castingRoles.find((role) => role.id === 'protagonist');
+    const romance = film.castingRoles.find((role) => role.id === 'romance');
+    expect(romance?.actor.deck).toBe(protagonist?.actor.deck);
+    expect(romance?.actor.id).not.toBe(protagonist?.actor.id);
+  }
+});
+
+it('restricts sexualized roles to adult characters in the protagonist deck', () => {
+  const db = makeMovieDatabase();
+  db.genresData.roles['eye-candy'] = { ...db.genresData.roles.sidekick, id: 'eye-candy', type: 'visual' };
+  db.genresData.genres.drama.rolesIds = ['protagonist', 'eye-candy', 'mentor', 'rival', 'antagonist'];
+  Object.values(db.suspects).forEach((actor, index) => {
+    actor.deck = index < 6 ? 'adult' : 'kid';
+  });
+  const film = generateFeatureFilm('movie', 'en', db);
+  expect(film.castingRoles.find((role) => role.id === 'protagonist')?.actor.deck).toBe('adult');
+  expect(film.castingRoles.find((role) => role.id === 'eye-candy')?.actor.deck).toBe('adult');
+  Object.values(db.suspects).forEach((actor) => {
+    actor.deck = 'kid';
+  });
+  expect(() => generateFeatureFilm('movie', 'en', db)).toThrow('No compatible suspect');
+});
+
+it('does not give NSFW testimony facts to characters outside the adult deck', () => {
+  const db = makeMovieDatabase();
+  Object.values(db.suspects).forEach((actor) => {
+    actor.deck = 'kid';
+  });
+  Object.values(db.testimonies).forEach((statement, index) => {
+    statement.nsfw = index < 6;
+  });
+  const film = generateFeatureFilm('movie', 'en', db);
+  expect(film.castingRoles.every((role) => !db.testimonies[role.fact.testimonyId].nsfw)).toBe(true);
 });

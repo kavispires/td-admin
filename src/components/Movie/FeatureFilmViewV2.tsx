@@ -1,8 +1,16 @@
 import { CopyToClipboardButton } from '@components/CopyToClipboardButton';
-import { Alert, Button, Card, Col, Empty, Flex, Input, Row, Segmented, Tag, Typography } from 'antd';
-import { useState } from 'react';
+import { DECK_OPTIONS } from '@components/Suspects/options';
+import { Alert, Button, Card, Col, Empty, Flex, Input, Row, Segmented, Select, Tag, Typography } from 'antd';
+import { pickBy } from 'lodash';
+import { useId, useMemo, useState } from 'react';
 import { ActorRole } from './ActorRole';
-import { type FeatureFilm, type FeatureFilmDatabase, generateFeatureFilm } from './generateFeatureFilm';
+import {
+  type FeatureFilm,
+  type FeatureFilmDatabase,
+  formatStoryObjectPurpose,
+  generateFeatureFilm,
+  type ShowEpisodes,
+} from './generateFeatureFilm';
 
 type FeatureFilmViewProps = {
   /** Whether resources for the selected generation language are ready. */
@@ -21,11 +29,18 @@ export function FeatureFilmViewV2({
   onLanguageChange,
   canGenerate = true,
 }: FeatureFilmViewProps) {
+  const castingDecksId = useId();
   const [result, setResult] = useState<{ film: FeatureFilm; language: Language } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedDecks, setSelectedDecks] = useState(() => DECK_OPTIONS.map(({ value }) => value));
+  const [episodes, setEpisodes] = useState<ShowEpisodes>(8);
+  const castingPool = useMemo(
+    () => pickBy(database.suspects, (actor) => selectedDecks.includes(actor.deck)),
+    [database.suspects, selectedDecks],
+  );
   const create = (type: 'movie' | 'show') => {
     try {
-      const film = generateFeatureFilm(type, language, database);
+      const film = generateFeatureFilm(type, language, { ...database, suspects: castingPool }, episodes);
       setResult({ film, language });
       setError(null);
     } catch (cause) {
@@ -69,6 +84,44 @@ export function FeatureFilmViewV2({
             ]}
             value={language}
           />
+        </Flex>
+        <Flex
+          align="center"
+          gap={8}
+          style={{ marginBottom: 16 }}
+          wrap
+        >
+          <Typography.Text strong>TV show episodes</Typography.Text>
+          <Segmented<ShowEpisodes>
+            aria-label="TV show episodes"
+            onChange={setEpisodes}
+            options={[6, 8, 10]}
+            value={episodes}
+          />
+        </Flex>
+        <Flex
+          gap={8}
+          style={{ width: 560, maxWidth: '100%', marginBottom: 16 }}
+          vertical
+        >
+          <label htmlFor={castingDecksId}>
+            <Typography.Text strong>Casting decks</Typography.Text>
+          </label>
+          <Select
+            allowClear
+            aria-label="Casting decks"
+            id={castingDecksId}
+            mode="multiple"
+            onChange={setSelectedDecks}
+            options={DECK_OPTIONS.map((option) =>
+              option.value === 'pet' ? { ...option, label: 'Animal' } : option,
+            )}
+            placeholder="Select decks for the next production"
+            value={selectedDecks}
+          />
+          <Typography.Text type="secondary">
+            {Object.keys(castingPool).length} eligible suspects. Applies to the next production only.
+          </Typography.Text>
         </Flex>
         <Flex
           gap={12}
@@ -125,10 +178,10 @@ export function FeatureFilmViewV2({
                 {outputLanguage === 'pt'
                   ? film.type === 'movie'
                     ? 'Filme'
-                    : 'Série de TV · 8 episódios'
+                    : `Série de TV · ${film.episodes} episódios`
                   : film.type === 'movie'
                     ? 'Feature film'
-                    : 'TV show · 8 episodes'}
+                    : `TV show · ${film.episodes} episodes`}
               </Tag>
               <Tag>
                 {outputLanguage === 'pt' ? 'Pontuação' : 'Rating score'}: {film.rating}
@@ -143,10 +196,10 @@ export function FeatureFilmViewV2({
             <Typography.Paragraph>
               {outputLanguage === 'pt'
                 ? film.type === 'show'
-                  ? '8 episódios com introdução gradual.'
+                  ? `${film.episodes} episódios com introdução gradual.`
                   : 'Três atos: início, meio e fim.'
                 : film.type === 'show'
-                  ? '8 episodes with gradual introduction.'
+                  ? `${film.episodes} episodes with gradual introduction.`
                   : 'Three acts: beginning, middle, and end.'}
             </Typography.Paragraph>
             <Flex
@@ -179,12 +232,12 @@ export function FeatureFilmViewV2({
               <Typography.Text strong>
                 {outputLanguage === 'pt' ? 'Objetos importantes:' : 'Key objects:'}
               </Typography.Text>
-              {film.props.map((item) => (
+              {film.props.map(({ item, purpose }) => (
                 <Tag
                   color="gold"
                   key={item.id}
                 >
-                  {item.name[outputLanguage]}
+                  {formatStoryObjectPurpose(purpose, outputLanguage)}: {item.name[outputLanguage]}
                 </Tag>
               ))}
             </Flex>
