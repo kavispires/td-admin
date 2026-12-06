@@ -1,267 +1,235 @@
 import { CopyToClipboardButton } from '@components/CopyToClipboardButton';
-import type {
-  ItemData,
-  MovieCardData,
-  MovieGenres,
-  SuspectCardData,
-  SuspectExtendedInfoData,
-  TestimonyStatementCardData,
-} from '@types';
-import { Button, Divider, Flex, Input, Space, Tag, Typography } from 'antd';
-import _ from 'lodash';
+import { Alert, Button, Card, Col, Empty, Flex, Input, Row, Segmented, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { ActorRole } from './ActorRole';
-
-export type FeatureFilmRole = {
-  actor: SuspectCardData;
-  traits: string[];
-  persona: DualLanguageValue;
-  id: string;
-  title: DualLanguageValue;
-  description: DualLanguageValue;
-  complexity: number;
-  pool: number;
-  type: string;
-};
-
-export type FeatureFilm = {
-  movieTitle: string;
-  type: 'movie' | 'show';
-  genre: MovieGenres['genres'][keyof MovieGenres['genres']];
-  subGenre: MovieGenres['subGenres'][keyof MovieGenres['subGenres']];
-  castingRoles: FeatureFilmRole[];
-  features: MovieGenres['features'][keyof MovieGenres['features']][];
-  rating: number;
-  props: ItemData[];
-  prompt: string;
-};
+import { type FeatureFilm, type FeatureFilmDatabase, generateFeatureFilm } from './generateFeatureFilm';
 
 type FeatureFilmViewProps = {
-  movieTitles: Dictionary<MovieCardData>;
-  movieGenres: MovieGenres;
-  movieActors: Dictionary<SuspectCardData>;
-  actorsExtendedInfo: Dictionary<SuspectExtendedInfoData>;
-  characterTraits: Dictionary<TestimonyStatementCardData>;
-  items: Dictionary<ItemData>;
+  /** Whether resources for the selected generation language are ready. */
+  canGenerate?: boolean;
+  /** Published ingredients for a production, including decoded testimony answers. */
+  database: FeatureFilmDatabase;
+  /** Language for story metadata, prompt instructions, and labels. */
   language: Language;
+  /** Changes the language without changing an existing generated production. */
+  onLanguageChange: (language: Language) => void;
 };
 
 export function FeatureFilmViewV2({
-  movieTitles,
-  movieGenres,
-  movieActors,
-  actorsExtendedInfo,
-  characterTraits,
-  items,
+  database,
   language,
+  onLanguageChange,
+  canGenerate = true,
 }: FeatureFilmViewProps) {
-  const [featureFilm, setFeatureFilm] = useState<FeatureFilm | null>(null);
-
-  const onCreateFeatureFilm = () => {
-    setFeatureFilm(
-      generateFeatureFilm('movie', language, {
-        movies: movieTitles,
-        genresData: movieGenres,
-        suspects: movieActors,
-        suspectsExtended: actorsExtendedInfo,
-        testimonies: characterTraits,
-        items: items,
-      }),
-    );
+  const [result, setResult] = useState<{ film: FeatureFilm; language: Language } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const create = (type: 'movie' | 'show') => {
+    try {
+      const film = generateFeatureFilm(type, language, database);
+      setResult({ film, language });
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to generate a production.');
+    }
   };
-
-  const onCreateTVShow = () => {
-    setFeatureFilm(
-      generateFeatureFilm('show', language, {
-        movies: movieTitles,
-        genresData: movieGenres,
-        suspects: movieActors,
-        suspectsExtended: actorsExtendedInfo,
-        testimonies: characterTraits,
-        items: items,
-      }),
-    );
-  };
+  const film = result?.film;
+  const outputLanguage = result?.language ?? language;
 
   return (
-    <>
-      <Flex
-        gap={16}
-        wrap
-      >
-        <Button onClick={onCreateFeatureFilm}>Create Feature Film</Button>
-        <Button onClick={onCreateTVShow}>Create TV Show</Button>
-      </Flex>
-
-      {!!featureFilm && (
-        <>
-          <Typography.Title level={2}>{featureFilm.movieTitle || '?'}</Typography.Title>
-          <Typography.Paragraph>
-            <strong>Genre:</strong> {featureFilm.genre.name[language]}
-            <br />
-            <strong>Sub-genre:</strong> {featureFilm.subGenre.name[language]}
-            <br />
-            <strong>Rating:</strong> {featureFilm.rating}
-            <br />
-            {
-              <Flex>
-                <strong>Features:</strong>
-                {featureFilm.features.map((feature) => (
-                  <Tag key={feature.id}>{feature.name[language]}</Tag>
-                ))}
-              </Flex>
-            }
-            {
-              <Flex>
-                <strong>Key Objects:</strong>
-                {featureFilm.props.map((item) => (
-                  <Tag key={item.id}>{item.name[language]}</Tag>
-                ))}
-              </Flex>
-            }
-          </Typography.Paragraph>
-
-          <Space style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', alignItems: 'flex-start' }}>
-            {featureFilm.castingRoles.map((role) => (
-              <ActorRole
-                key={role.id}
-                language={language}
-                role={role}
-              />
-            ))}
-          </Space>
-
-          <Divider />
-
-          <Typography.Title level={2}>
-            Prompt <CopyToClipboardButton content={featureFilm.prompt} />
-          </Typography.Title>
-          <Input.TextArea
-            autoSize={{ minRows: 3, maxRows: 10 }}
-            value={featureFilm.prompt}
+    <Flex
+      gap={24}
+      style={{ minWidth: 0 }}
+      vertical
+    >
+      <Card>
+        <Flex
+          align="center"
+          gap={16}
+          justify="space-between"
+          wrap
+        >
+          <div>
+            <Typography.Title
+              level={2}
+              style={{ marginTop: 0 }}
+            >
+              Movie Maker
+            </Typography.Title>
+            <Typography.Paragraph type="secondary">
+              Build a movie or TV show brief with a cast, testimony-backed facts, and contrasting
+              personalities. Copy the prompt to develop it into a story.
+            </Typography.Paragraph>
+          </div>
+          <Segmented
+            aria-label="Prompt language"
+            onChange={onLanguageChange}
+            options={[
+              { label: 'Português', value: 'pt' },
+              { label: 'English', value: 'en' },
+            ]}
+            value={language}
           />
+        </Flex>
+        <Flex
+          gap={12}
+          wrap
+        >
+          <Button
+            disabled={!canGenerate}
+            onClick={() => create('movie')}
+            type="primary"
+          >
+            Create Feature Film
+          </Button>
+          <Button
+            disabled={!canGenerate}
+            onClick={() => create('show')}
+          >
+            Create TV Show
+          </Button>
+        </Flex>
+        <Typography.Paragraph
+          style={{ marginBottom: 0, marginTop: 12 }}
+          type="secondary"
+        >
+          Facts use Portuguese testimonies and published answers, not Firestore staging. Archetypes use the
+          selected prompt language, with three different groups per character. Each generation is independent.
+          {!canGenerate && ' Loading resources for the selected language...'}
+        </Typography.Paragraph>
+      </Card>
+      {error && (
+        <Alert
+          description={error}
+          showIcon
+          title="Could not generate production"
+          type="error"
+        />
+      )}
+      {!film ? (
+        <Empty description="Create a feature film or TV show to start your story brief." />
+      ) : (
+        <>
+          <Card title={outputLanguage === 'pt' ? 'Resumo da produção' : 'Story brief'}>
+            <Flex
+              align="center"
+              gap={12}
+              wrap
+            >
+              <Typography.Title
+                level={2}
+                style={{ margin: 0 }}
+              >
+                {film.movieTitle}
+              </Typography.Title>
+              <Tag color="blue">
+                {outputLanguage === 'pt'
+                  ? film.type === 'movie'
+                    ? 'Filme'
+                    : 'Série de TV · 8 episódios'
+                  : film.type === 'movie'
+                    ? 'Feature film'
+                    : 'TV show · 8 episodes'}
+              </Tag>
+              <Tag>
+                {outputLanguage === 'pt' ? 'Pontuação' : 'Rating score'}: {film.rating}
+              </Tag>
+            </Flex>
+            <Typography.Paragraph style={{ marginTop: 12 }}>
+              {film.genre.name[outputLanguage]} / {film.subGenre.name[outputLanguage]}
+            </Typography.Paragraph>
+            <Typography.Paragraph type="secondary">
+              {film.genre.description[outputLanguage]} {film.subGenre.description[outputLanguage]}
+            </Typography.Paragraph>
+            <Typography.Paragraph>
+              {outputLanguage === 'pt'
+                ? film.type === 'show'
+                  ? '8 episódios com introdução gradual.'
+                  : 'Três atos: início, meio e fim.'
+                : film.type === 'show'
+                  ? '8 episodes with gradual introduction.'
+                  : 'Three acts: beginning, middle, and end.'}
+            </Typography.Paragraph>
+            <Flex
+              gap={8}
+              wrap
+            >
+              <Typography.Text strong>
+                {outputLanguage === 'pt' ? 'Características:' : 'Features:'}
+              </Typography.Text>
+              {film.features.length ? (
+                film.features.map((feature) => (
+                  <Tag
+                    color="purple"
+                    key={feature.id}
+                  >
+                    {feature.name[outputLanguage]}
+                  </Tag>
+                ))
+              ) : (
+                <Typography.Text type="secondary">
+                  {outputLanguage === 'pt' ? 'Nenhuma' : 'None'}
+                </Typography.Text>
+              )}
+            </Flex>
+            <Flex
+              gap={8}
+              style={{ marginTop: 12 }}
+              wrap
+            >
+              <Typography.Text strong>
+                {outputLanguage === 'pt' ? 'Objetos importantes:' : 'Key objects:'}
+              </Typography.Text>
+              {film.props.map((item) => (
+                <Tag
+                  color="gold"
+                  key={item.id}
+                >
+                  {item.name[outputLanguage]}
+                </Tag>
+              ))}
+            </Flex>
+          </Card>
+          <section aria-label="Cast">
+            <Typography.Title level={3}>Cast · {film.castingRoles.length} characters</Typography.Title>
+            <Row gutter={[16, 16]}>
+              {film.castingRoles.map((role) => (
+                <Col
+                  key={role.id}
+                  md={12}
+                  style={{ minWidth: 0 }}
+                  xl={8}
+                  xs={24}
+                  xxl={6}
+                >
+                  <ActorRole
+                    language={outputLanguage}
+                    role={role}
+                  />
+                </Col>
+              ))}
+            </Row>
+          </section>
+          <Card
+            extra={
+              <CopyToClipboardButton
+                aria-label="Copy prompt"
+                content={film.prompt}
+                shape="default"
+              >
+                Copy prompt
+              </CopyToClipboardButton>
+            }
+            title={outputLanguage === 'pt' ? 'Prompt para copiar' : 'Ready-to-copy prompt'}
+          >
+            <Input.TextArea
+              aria-label="Generated prompt"
+              autoSize={{ minRows: 12, maxRows: 24 }}
+              readOnly
+              value={film.prompt}
+            />
+          </Card>
         </>
       )}
-    </>
+    </Flex>
   );
-}
-
-export function generateFeatureFilm(
-  type: 'movie' | 'show',
-  lang: 'pt' | 'en',
-  db: {
-    movies: Record<string, MovieCardData>;
-    genresData: MovieGenres;
-    suspects: Record<string, SuspectCardData>;
-    suspectsExtended: Record<string, SuspectExtendedInfoData>;
-    testimonies: Record<string, TestimonyStatementCardData>;
-    items: Record<string, ItemData>;
-  },
-): FeatureFilm {
-  // 1. Gerar Título
-  const movieKeys = Object.keys(db.movies);
-  const movieTitle = `${db.movies[_.sample(movieKeys)!].prefix} ${db.movies[_.sample(movieKeys)!].suffix}`;
-
-  // 2. Selecionar Gênero, Sub-gênero e Features
-  const selectedGenre = db.genresData.genres[_.sample(Object.keys(db.genresData.genres))!];
-  const selectedSubGenre = db.genresData.subGenres[_.sample(Object.keys(db.genresData.subGenres))!];
-  const selectedFeatures = _.sampleSize(Object.keys(db.genresData.features), _.random(0, 2)).map(
-    (k) => db.genresData.features[k],
-  );
-
-  const totalRating = selectedGenre.rating + selectedSubGenre.rating + _.sumBy(selectedFeatures, 'rating');
-
-  // 3. Itens (Props)
-  const numItems = type === 'show' ? 6 : 2;
-  const selectedItems = _.sampleSize(Object.keys(db.items), numItems).map((k) => db.items[k]);
-
-  // 4. Montar Papéis Únicos
-  const targetCount = type === 'show' ? 10 : 5;
-  const genreRoles = selectedGenre.rolesIds;
-  const subGenreRoles = _.difference(selectedSubGenre.rolesIds, genreRoles);
-  const allRoleIds = Object.keys(db.genresData.roles);
-
-  const extraRolesPool = _.difference(allRoleIds, [...genreRoles, ...subGenreRoles]);
-  const finalRoleIds = [
-    ...genreRoles,
-    ...subGenreRoles,
-    ..._.sampleSize(extraRolesPool, targetCount - (genreRoles.length + subGenreRoles.length)),
-  ];
-
-  // 5. Elenco e Traços
-  const castKeys = _.sampleSize(Object.keys(db.suspects), finalRoleIds.length);
-  const testimonyKeys = Object.keys(db.testimonies);
-  const poolMap: Record<string, number> = { small: 1, medium: 2, large: 3 };
-
-  const castingRoles: FeatureFilmRole[] = finalRoleIds.map((roleId, index) => {
-    const roleDef = db.genresData.roles[roleId];
-    const actor = db.suspects[castKeys[index]];
-    const extendedInfo = db.suspectsExtended[actor.id];
-    const traits = _.sampleSize(testimonyKeys, roleDef.complexity).map((k) => db.testimonies[k].statement);
-
-    return {
-      actor,
-      traits,
-      persona: actor?.persona || { en: 'Character', pt: 'Personagem' },
-      id: roleDef.id,
-      title: roleDef.title,
-      description: roleDef.description,
-      complexity: roleDef.complexity,
-      pool: poolMap[roleDef.pool as unknown as string] || 1,
-      type: roleDef.type,
-    };
-  });
-
-  // 6. Prompt
-  const castPrompt = castingRoles
-    .map((r) => {
-      const extendedInfo = db.suspectsExtended[r.actor.id];
-
-      // Extrai etnia/raça, idade e gênero
-      const ethnicityOrRace = extendedInfo?.ethnicity || r.actor.race;
-      const age = r.actor.age;
-      const gender = r.actor.gender;
-
-      // Filtra valores nulos/indefinidos e junta os dados demográficos disponíveis
-      const demographicData = [ethnicityOrRace, age, gender].filter(Boolean).join(', ');
-      const demographicsString = demographicData ? ` [${demographicData}]` : '';
-
-      return `\n- **${r.actor.name[lang]}**${demographicsString} (${r.title[lang]}): ${r.description[lang]}. Persona: ${r.persona[lang]}. Traits: ${r.traits.join(', ')}.`;
-    })
-    .join('');
-
-  const promptLines = [
-    lang === 'pt'
-      ? `Você é um roteirista premiado. Crie um outline detalhado para um(a) ${type === 'show' ? 'série de TV com 8 episódios' : 'filme'}.`
-      : `You are an award-winning screenwriter. Create a detailed outline for a ${type === 'show' ? '8-episode TV show' : 'feature film'}.`,
-    `Title: "${movieTitle}"`,
-    `Genre: ${selectedGenre.name[lang]} / ${selectedSubGenre.name[lang]}`,
-    `Features: ${selectedFeatures.map((f) => f.name[lang]).join(', ')}`,
-    '',
-    lang === 'pt' ? '**ITENS (Introduza-os gradualmente):**' : '**MANDATORY PROPS (Introduce gradually):**',
-    ...selectedItems.map((i) => `- ${i.name[lang]}`),
-    '',
-    lang === 'pt' ? '**ELENCO (Introduza-os gradualmente):**' : '**CAST (Introduce gradually):**',
-    castPrompt,
-    '',
-    type === 'show'
-      ? lang === 'pt'
-        ? '**ESTRUTURA:** 8 episódios com introdução gradual.'
-        : '**STRUCTURE:** 8 episodes with gradual introduction.'
-      : lang === 'pt'
-        ? '**ESTRUTURA:** Três atos (Início, Meio, Fim).'
-        : '**STRUCTURE:** Three acts (Beginning, Middle, End).',
-  ];
-
-  return {
-    movieTitle,
-    genre: selectedGenre,
-    subGenre: selectedSubGenre,
-    castingRoles,
-    features: selectedFeatures,
-    rating: totalRating,
-    props: selectedItems,
-    prompt: promptLines.join('\n'),
-    type,
-  };
 }
