@@ -39,6 +39,9 @@ export function SuspectsStats({ suspectsQuery, suspectsExtendedInfoQuery }: Susp
       age: getAnalyticsDistribution(entries, 'age'),
       features: getCountDistribution(entries, 'features'),
       tags: getCountDistribution(entries, 'tags'),
+      mbti: getAnalyticsDistribution(entries, 'mbti'),
+      zodiac: getAnalyticsDistribution(entries, 'zodiacSign'),
+      alignment: getAnalyticsDistribution(entries, 'alignment'),
       uniqueFeatures: getAnalyticsDistribution(entries, 'features').categories.filter(
         ({ key }) => key !== MISSING_CATEGORY,
       ).length,
@@ -185,6 +188,32 @@ export function SuspectsStats({ suspectsQuery, suspectsExtendedInfoQuery }: Susp
                     xs={24}
                   >
                     <SuspectAnalyticsChart
+                      colorful
+                      distribution={distribution}
+                      title={title}
+                    />
+                  </Col>
+                ))}
+                <Col xs={24}>
+                  <Typography.Title level={4}>Personality and inferred fields</Typography.Title>
+                  <Typography.Paragraph type="secondary">
+                    Current MBTI, zodiac, and alignment values, including unsaved inference edits. These
+                    fields can also be entered manually; analytics does not run inference or change profiles.
+                  </Typography.Paragraph>
+                </Col>
+                {[
+                  { title: 'MBTI overview', distribution: overview.mbti },
+                  { title: 'Zodiac overview', distribution: overview.zodiac },
+                  { title: 'Alignment overview', distribution: overview.alignment },
+                ].map(({ title, distribution }) => (
+                  <Col
+                    key={title}
+                    lg={12}
+                    xl={8}
+                    xs={24}
+                  >
+                    <SuspectAnalyticsChart
+                      colorful
                       distribution={distribution}
                       title={title}
                     />

@@ -213,3 +213,48 @@ it('renders an empty loaded library without invalid coverage rates', () => {
   expect(screen.getAllByText('N/A')).toHaveLength(2);
   expect(screen.getByRole('combobox', { name: 'Analytics deck types' })).toBeTruthy();
 });
+
+it('shows current personality fields in Overview with deck scope, missing data, and pending inference edits', async () => {
+  const { rerender } = render(dashboard());
+  const user = userEvent.setup();
+  for (const title of ['MBTI overview', 'Zodiac overview', 'Alignment overview']) {
+    await user.click(screen.getByRole('button', { name: `Show ${title} data table` }));
+    expect(card(title).getByText('Missing').closest('tr')?.textContent).toBe('Missing375%');
+  }
+  expect(card('MBTI overview').getByText('INTJ').closest('tr')?.textContent).toBe('INTJ125%');
+  expect(card('Zodiac overview').getByText('Aries').closest('tr')?.textContent).toBe('Aries125%');
+  expect(card('Alignment overview').getByText('Lawful good').closest('tr')?.textContent).toBe(
+    'Lawful good125%',
+  );
+  await selectDeck(user, 'Adult (2)');
+  await user.click(screen.getByRole('tab', { name: 'Overview' }));
+  expect(card('MBTI overview').getByText('INTJ').closest('tr')?.textContent).toBe('INTJ150%');
+  expect(card('Zodiac overview').getByText('Aries').closest('tr')?.textContent).toBe('Aries150%');
+  expect(card('Alignment overview').getByText('Lawful good').closest('tr')?.textContent).toBe(
+    'Lawful good150%',
+  );
+  rerender(
+    dashboard(
+      suspects,
+      {
+        ...extended,
+        'us-004': {
+          ...createSuspectExtendedInfo('us-004'),
+          mbti: 'ENFP',
+          zodiacSign: 'leo',
+          alignment: 'chaotic-good',
+        },
+      },
+      true,
+    ),
+  );
+  expect(screen.getByText('Analytics include unsaved changes')).toBeTruthy();
+  expect(card('MBTI overview').getByText('ENFP').closest('tr')?.textContent).toBe('ENFP150%');
+  expect(card('Zodiac overview').getByText('Leo').closest('tr')?.textContent).toBe('Leo150%');
+  expect(card('Alignment overview').getByText('Chaotic good').closest('tr')?.textContent).toBe(
+    'Chaotic good150%',
+  );
+  for (const title of ['MBTI overview', 'Zodiac overview', 'Alignment overview']) {
+    expect(card(title).queryByText('Missing')).toBeNull();
+  }
+}, 15000);
