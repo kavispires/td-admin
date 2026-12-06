@@ -397,7 +397,6 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
         className={clsx('suspects-listing__quick-edit', {
           'suspects-listing__quick-edit--sticky': !!activeFeature || !!activeTag,
         })}
-        defaultActiveKey={['quick-edit']}
         items={[
           {
             key: 'quick-edit',
@@ -426,7 +425,6 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
       />
 
       <Collapse
-        defaultActiveKey={['tools']}
         items={[
           {
             key: 'tools',
