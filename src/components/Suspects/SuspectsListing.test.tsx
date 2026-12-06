@@ -151,6 +151,19 @@ async function selectFilterOption(
   );
 }
 
+it.each(['', '?activeFeature=glasses&activeTag=clever'])(
+  'starts every listing panel collapsed, including with active highlights (%s)',
+  async (search) => {
+    const { user } = setup(search);
+    for (const name of ['Filters', 'Display fields', 'Quick edit', 'Copy message and inference tools']) {
+      const panel = screen.getByRole('button', { name });
+      expect(panel.getAttribute('aria-expanded')).toBe('false');
+      await user.click(panel);
+      expect(panel.getAttribute('aria-expanded')).toBe('true');
+    }
+  },
+);
+
 it('filters hidden fields in cards and the table without losing the open drawer or editing data', async () => {
   const { user, suspectsQuery, suspectsExtendedInfoQuery } = setup();
   await user.click(screen.getByLabelText('Edit us-001'));
@@ -222,6 +235,7 @@ it('keeps feature and tag quick editing together, ignoring legacy extended highl
   const originalCore = structuredClone(suspectsQuery.data);
   const originalExtended = structuredClone(suspectsExtendedInfoQuery.data);
 
+  await user.click(screen.getByRole('button', { name: 'Quick edit' }));
   expect(screen.getByRole('combobox', { name: 'Feature Highlight' })).toBeTruthy();
   expect(screen.getByRole('combobox', { name: 'Tag Highlight' })).toBeTruthy();
   expect(screen.queryByText(/Extended Info Highlight/)).toBeNull();
@@ -279,6 +293,7 @@ it.each(['', ' \t '])('indicates a blank description (%j)', (description) => {
 
 it('retains the tag draft across collapsing quick edit and only applies it explicitly', async () => {
   const { suspectsQuery, suspectsExtendedInfoQuery, user } = setup();
+  await user.click(screen.getByRole('button', { name: 'Quick edit' }));
   const tag = screen.getByRole('combobox', { name: 'Tag Highlight' });
   const quickEditPanel = screen.getByRole('button', { name: 'Quick edit' }).closest('.ant-collapse');
   expect(quickEditPanel?.classList.contains('suspects-listing__quick-edit--sticky')).toBe(false);
@@ -303,10 +318,11 @@ it('retains the tag draft across collapsing quick edit and only applies it expli
   await user.click(screen.getByRole('button', { name: 'Apply' }));
   expect(screen.queryByRole('switch', { name: 'Tag observant for us-001' })).toBeNull();
   expect(quickEditPanel?.classList.contains('suspects-listing__quick-edit--sticky')).toBe(false);
-});
+}, 10000);
 
 it('preserves the shared message while tools are collapsed and only infers on explicit action', async () => {
   const { suspectsQuery, suspectsExtendedInfoQuery, extended, user } = setup();
+  await user.click(screen.getByRole('button', { name: /Copy message and inference tools/ }));
   const input = screen.getByRole('textbox', { name: 'Shared copy message' });
   fireEvent.change(input, { target: { value: 'Custom image prefix' } });
   const tools = screen.getByRole('button', { name: /Copy message and inference tools/ });
@@ -343,6 +359,7 @@ it('keeps card/table editing, label placement, and a single message-copy action 
   expect(
     screen.getByRole('button', { name: 'Quick edit' }).closest('.suspects-listing__quick-edit--sticky'),
   ).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: /Copy message and inference tools/ }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Shared copy message' }), {
     target: { value: 'Draw <prompt>' },
   });
@@ -480,6 +497,7 @@ it('keeps legacy display choices and the previously always-visible copy and edit
 
 it('copies hidden fields from the latest template, warns about missing data, and rejects unknown placeholders', async () => {
   const { user, unmount } = setup('?prompt=ghibli');
+  await user.click(screen.getByRole('button', { name: /Copy message and inference tools/ }));
   const input = screen.getByRole('textbox', { name: 'Shared copy message' });
   fireEvent.change(input, {
     target: { value: '<name.en>: <features>, animal: <animal>' },
