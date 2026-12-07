@@ -239,6 +239,13 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
       sorter: (a: SuspectCardData, b: SuspectCardData) => a.height.localeCompare(b.height),
     },
     {
+      title: 'Animal',
+      key: 'animalType',
+      sorter: (a: SuspectCardData, b: SuspectCardData) =>
+        (extendedInfo[a.id]?.animal ?? '').localeCompare(extendedInfo[b.id]?.animal ?? ''),
+      render: (_, entry: SuspectCardData) => extendedInfo[entry.id]?.animal || '-',
+    },
+    {
       title: 'Features',
       dataIndex: 'features',
       key: 'features',
@@ -525,7 +532,10 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
                           )))}
                       {visibleFields.includes('animal') && !!extendedEntry.animal && (
                         <Tooltip title={`Animal: ${extendedEntry.animal}`}>
-                          <GitlabFilled style={{ color: 'sandybrown' }} />
+                          <GitlabFilled
+                            aria-label={`Animal indicator for ${entry.id}`}
+                            style={{ color: 'sandybrown' }}
+                          />
                         </Tooltip>
                       )}
                       {showWarnings && visibleFields.includes('age') && !entry.age && (
@@ -580,6 +590,9 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
                       </Typography.Paragraph>
                     )}
 
+                    {visibleFields.includes('animalType') && !!extendedEntry.animal && (
+                      <Typography.Text>Animal: {extendedEntry.animal}</Typography.Text>
+                    )}
                     {showPhysicalInfo && (
                       <div
                         className="suspect__info"

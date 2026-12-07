@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { App, ConfigProvider } from 'antd';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { FeatureFilmViewV2 } from './FeatureFilmViewV2';
-import { makeMovieDatabase } from './movieMaker.test-utils';
+import { makeGuidedMovieDatabase, makeMovieDatabase } from './movieMaker.test-utils';
 
 const mocks = vi.hoisted(() => ({ copy: vi.fn() }));
 vi.mock('@hooks/useCopyToClipboardFunction', () => ({ useCopyToClipboardFunction: () => mocks.copy }));
@@ -131,6 +131,123 @@ it('uses the chosen episode count only for the next show', () => {
   expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toContain(
     '10-episode TV show',
   );
+});
+
+it('keeps an empty feature selection and cast history until the final three-title choice', () => {
+  const db = makeGuidedMovieDatabase();
+  render(view(db));
+  fireEvent.click(screen.getByRole('radio', { name: 'Choose step by step' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create Feature Film' }));
+  const region = screen.getByRole('region', { name: 'Guided production choices' });
+  const choices = within(region);
+  expect(choices.getAllByRole('button', { name: /^Choose Genre/ })).toHaveLength(3);
+  fireEvent.click(choices.getByRole('button', { name: 'Choose Genre 0' }));
+  expect(choices.getByText('Genre 0')).toBeTruthy();
+  expect(choices.getAllByRole('button', { name: /^Choose Subgenre/ })).toHaveLength(3);
+  fireEvent.click(choices.getByRole('button', { name: 'Choose Subgenre 1' }));
+  expect(choices.getByText('Genre 0')).toBeTruthy();
+  expect(choices.getByText('Subgenre 1')).toBeTruthy();
+  const featureCheckboxes = choices.getAllByRole('checkbox');
+  expect(featureCheckboxes).toHaveLength(3);
+  expect(choices.getAllByRole('checkbox', { checked: false })).toHaveLength(3);
+  fireEvent.click(choices.getByRole('button', { name: 'Continue to cast' }));
+  expect(screen.queryByRole('textbox', { name: 'Generated prompt' })).toBeNull();
+  const selectedActors: string[] = [];
+  for (let index = 0; index < 5; index++) {
+    const options = choices.getAllByRole('button', { name: /^Choose actor/ });
+    expect(options).toHaveLength(2);
+    const actorId = options[0].getAttribute('aria-label')?.slice('Choose actor '.length);
+    if (!actorId) throw new Error('Expected actor choice label');
+    const roleId = db.genresData.genres['genre-0'].rolesIds[index];
+    selectedActors.push(`${db.genresData.roles[roleId].title.en}: ${db.suspects[actorId].name.en}`);
+    fireEvent.click(options[0]);
+    if (index === 0) expect(choices.getByText(selectedActors[0])).toBeTruthy();
+  }
+  expect(choices.getByText('Genre 0')).toBeTruthy();
+  expect(choices.getByText('Subgenre 1')).toBeTruthy();
+  expect(choices.getByText('No additional features')).toBeTruthy();
+  for (const label of selectedActors) expect(choices.getByText(label)).toBeTruthy();
+  expect(screen.queryByRole('textbox', { name: 'Generated prompt' })).toBeNull();
+  const titleOptions = choices.getAllByRole('button', { name: /^Choose The/ });
+  expect(titleOptions).toHaveLength(3);
+  expect(new Set(titleOptions.map((option) => option.getAttribute('aria-label'))).size).toBe(3);
+  const selectedTitle = titleOptions[1].getAttribute('aria-label')?.slice('Choose '.length);
+  if (!selectedTitle) throw new Error('Expected title choice label');
+  fireEvent.click(titleOptions[1]);
+  expect(screen.queryByRole('button', { name: 'Cancel guided choices' })).toBeNull();
+  const prompt = screen.getByRole('textbox', { name: 'Generated prompt' }).textContent;
+  expect(prompt).toContain(selectedTitle);
+  expect(prompt).toContain('Features: None');
+  expect(screen.getByRole('heading', { name: 'Cast · 5 characters' })).toBeTruthy();
+});
+
+it('allows confirming all three independent feature checkboxes', () => {
+  render(view(makeGuidedMovieDatabase()));
+  fireEvent.click(screen.getByRole('radio', { name: 'Choose step by step' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create Feature Film' }));
+  const region = screen.getByRole('region', { name: 'Guided production choices' });
+  const choices = within(region);
+  fireEvent.click(choices.getByRole('button', { name: 'Choose Genre 0' }));
+  fireEvent.click(choices.getByRole('button', { name: 'Choose Subgenre 1' }));
+  for (const checkbox of choices.getAllByRole('checkbox')) fireEvent.click(checkbox);
+  expect(choices.getAllByRole('checkbox', { checked: true })).toHaveLength(3);
+  fireEvent.click(choices.getByRole('button', { name: 'Continue to cast' }));
+  for (const name of ['Feature 0', 'Feature 1', 'Feature 2']) expect(region.textContent).toContain(name);
+  expect(choices.getAllByRole('button', { name: /^Choose actor/ })).toHaveLength(2);
+  expect(screen.queryByText('Could not generate production')).toBeNull();
+});
+
+it('cancels guided mode without changing a previous production and keeps complete mode available', () => {
+  render(view(makeGuidedMovieDatabase()));
+  fireEvent.click(screen.getByRole('button', { name: 'Create Feature Film' }));
+  const prompt = screen.getByRole('textbox', { name: 'Generated prompt' }).textContent;
+  fireEvent.click(screen.getByRole('radio', { name: 'Choose step by step' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create TV Show' }));
+  const region = screen.getByRole('region', { name: 'Guided production choices' });
+  const choices = within(region);
+  fireEvent.click(choices.getByRole('button', { name: 'Choose Genre 0' }));
+  fireEvent.click(choices.getByRole('button', { name: 'Choose Subgenre 1' }));
+  for (const checkbox of choices.getAllByRole('checkbox')) fireEvent.click(checkbox);
+  fireEvent.click(choices.getByRole('checkbox', { name: 'Feature 1' }));
+  fireEvent.click(choices.getByRole('button', { name: 'Continue to cast' }));
+  expect(region.textContent).toContain('Feature 0');
+  expect(region.textContent).toContain('Feature 2');
+  expect(region.textContent).not.toContain('Feature 1');
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(prompt);
+  expect(screen.getByRole('combobox', { name: 'Casting decks' }).hasAttribute('disabled')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel guided choices' }));
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(prompt);
+  expect(screen.getByRole('combobox', { name: 'Casting decks' }).hasAttribute('disabled')).toBe(false);
+  fireEvent.click(screen.getByRole('radio', { name: 'Complete' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create TV Show' }));
+  expect(screen.getByRole('heading', { name: 'Cast · 10 characters' })).toBeTruthy();
+});
+
+it('preserves the prior prompt and last guided step when final generation fails', () => {
+  const db = makeGuidedMovieDatabase();
+  const { rerender } = render(view(db));
+  fireEvent.click(screen.getByRole('button', { name: 'Create Feature Film' }));
+  const prompt = screen.getByRole('textbox', { name: 'Generated prompt' }).textContent;
+  rerender(view({ ...db, archetypes: {} }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Choose step by step' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create Feature Film' }));
+  const choices = within(screen.getByRole('region', { name: 'Guided production choices' }));
+  fireEvent.click(choices.getAllByRole('button', { name: /^Choose Genre/ })[0]);
+  fireEvent.click(choices.getAllByRole('button', { name: /^Choose Subgenre/ })[0]);
+  fireEvent.click(choices.getByRole('button', { name: 'Continue to cast' }));
+  for (let index = 0; index < 5; index++) {
+    fireEvent.click(choices.getAllByRole('button', { name: /^Choose actor/ })[0]);
+  }
+  const titleOptions = choices.getAllByRole('button', { name: /^Choose The/ });
+  expect(titleOptions).toHaveLength(3);
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(prompt);
+  fireEvent.click(titleOptions[0]);
+  expect(screen.getByText('Could not generate production')).toBeTruthy();
+  expect(choices.getAllByRole('button', { name: /^Choose The/ })).toHaveLength(3);
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(prompt);
+  fireEvent.click(choices.getByRole('button', { name: 'Cancel guided choices' }));
+  expect(screen.queryByText('Could not generate production')).toBeNull();
+  expect(screen.getByRole('textbox', { name: 'Generated prompt' }).textContent).toBe(prompt);
 });
 
 it('renders a generated cast when published suspects have no persona', () => {

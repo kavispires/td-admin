@@ -189,6 +189,42 @@ it('filters hidden fields in cards and the table without losing the open drawer 
   expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
 }, 15000);
 
+it('shows animal values independently of the indicator in cards and a sortable table column', async () => {
+  localStorage.setItem(
+    'TD_ADMIN_SUSPECTS_DISPLAY_FIELDS',
+    JSON.stringify({ version: 2, fields: ['animal'] }),
+  );
+  const { user, unmount, suspectsQuery, suspectsExtendedInfoQuery } = setup();
+  expect(screen.getByLabelText('Animal indicator for us-001')).toBeTruthy();
+  expect(screen.queryByText('Animal: fox')).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: 'Display fields' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Animal' }));
+  expect(screen.getByText('Animal: fox')).toBeTruthy();
+  await user.click(screen.getByRole('checkbox', { name: 'Animal indicator' }));
+  expect(screen.queryByLabelText('Animal indicator for us-001')).toBeNull();
+  expect(screen.getByText('Animal: fox')).toBeTruthy();
+
+  await user.click(screen.getByText('Table', { selector: 'span' }));
+  const table = within(screen.getByRole('table'));
+  expect(table.getByRole('columnheader', { name: /Animal/ })).toBeTruthy();
+  expect(table.getByText('fox')).toBeTruthy();
+  expect(table.getByText('-')).toBeTruthy();
+  await user.click(table.getByRole('columnheader', { name: /Animal/ }));
+  expect(table.getAllByRole('row')[1].textContent).toContain('us-002');
+  await user.click(screen.getByRole('checkbox', { name: 'Animal' }));
+  expect(table.queryByRole('columnheader', { name: /Animal/ })).toBeNull();
+  await user.click(screen.getByRole('checkbox', { name: 'Animal' }));
+  expect(table.getByText('fox')).toBeTruthy();
+  expect(suspectsQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
+
+  unmount();
+  setup();
+  expect(screen.getByText('Animal: fox')).toBeTruthy();
+  expect(screen.queryByLabelText('Animal indicator for us-001')).toBeNull();
+}, 15000);
+
 it('combines all/any rules, shows empty results in both views, and removes individual rules', async () => {
   const { user } = setup();
   await user.click(screen.getByRole('button', { name: 'Filters' }));

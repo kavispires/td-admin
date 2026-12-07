@@ -11,6 +11,13 @@ import {
   generateFeatureFilm,
   type ShowEpisodes,
 } from './generateFeatureFilm';
+import {
+  chooseGuidedFeatures,
+  chooseGuidedOption,
+  type GuidedDraft,
+  startGuidedProduction,
+} from './guidedMovieMaker';
+import { MovieMakerChoices } from './MovieMakerChoices';
 
 type FeatureFilmViewProps = {
   /** Whether resources for the selected generation language are ready. */
@@ -34,17 +41,39 @@ export function FeatureFilmViewV2({
   const [error, setError] = useState<string | null>(null);
   const [selectedDecks, setSelectedDecks] = useState(() => DECK_OPTIONS.map(({ value }) => value));
   const [episodes, setEpisodes] = useState<ShowEpisodes>(8);
+  const [mode, setMode] = useState<'complete' | 'guided'>('complete');
+  const [draft, setDraft] = useState<GuidedDraft | null>(null);
   const castingPool = useMemo(
     () => pickBy(database.suspects, (actor) => selectedDecks.includes(actor.deck)),
     [database.suspects, selectedDecks],
   );
   const create = (type: 'movie' | 'show') => {
     try {
-      const film = generateFeatureFilm(type, language, { ...database, suspects: castingPool }, episodes);
-      setResult({ film, language });
+      const source = { ...database, suspects: castingPool };
+      if (mode === 'guided') {
+        setDraft(startGuidedProduction(type, language, source, episodes));
+      } else {
+        const film = generateFeatureFilm(type, language, source, episodes);
+        setResult({ film, language });
+      }
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to generate a production.');
+    }
+  };
+  const choose = (optionId: string | string[]) => {
+    if (!draft) return;
+    try {
+      const next = Array.isArray(optionId)
+        ? chooseGuidedFeatures(draft, optionId)
+        : chooseGuidedOption(draft, optionId);
+      if (next.step === 'complete') {
+        setResult({ film: next.film, language: next.language });
+        setDraft(null);
+      } else setDraft(next);
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to advance guided choices.');
     }
   };
   const film = result?.film;
@@ -77,6 +106,7 @@ export function FeatureFilmViewV2({
           </div>
           <Segmented
             aria-label="Prompt language"
+            disabled={!!draft}
             onChange={onLanguageChange}
             options={[
               { label: 'Português', value: 'pt' },
@@ -85,6 +115,20 @@ export function FeatureFilmViewV2({
             value={language}
           />
         </Flex>
+        <Segmented<'complete' | 'guided'>
+          aria-label="Generation mode"
+          onChange={(value) => {
+            setMode(value);
+            setDraft(null);
+            setError(null);
+          }}
+          options={[
+            { label: 'Complete', value: 'complete' },
+            { label: 'Choose step by step', value: 'guided' },
+          ]}
+          style={{ marginBottom: 16 }}
+          value={mode}
+        />
         <Flex
           align="center"
           gap={8}
@@ -94,6 +138,7 @@ export function FeatureFilmViewV2({
           <Typography.Text strong>TV show episodes</Typography.Text>
           <Segmented<ShowEpisodes>
             aria-label="TV show episodes"
+            disabled={!!draft}
             onChange={setEpisodes}
             options={[6, 8, 10]}
             value={episodes}
@@ -110,6 +155,7 @@ export function FeatureFilmViewV2({
           <Select
             allowClear
             aria-label="Casting decks"
+            disabled={!!draft}
             id={castingDecksId}
             mode="multiple"
             onChange={setSelectedDecks}
@@ -128,14 +174,14 @@ export function FeatureFilmViewV2({
           wrap
         >
           <Button
-            disabled={!canGenerate}
+            disabled={!canGenerate || !!draft}
             onClick={() => create('movie')}
             type="primary"
           >
             Create Feature Film
           </Button>
           <Button
-            disabled={!canGenerate}
+            disabled={!canGenerate || !!draft}
             onClick={() => create('show')}
           >
             Create TV Show
@@ -156,6 +202,18 @@ export function FeatureFilmViewV2({
           showIcon
           title="Could not generate production"
           type="error"
+        />
+      )}
+      {draft && (
+        <MovieMakerChoices
+          disabled={!canGenerate}
+          draft={draft}
+          onCancel={() => {
+            setDraft(null);
+            setError(null);
+          }}
+          onChoose={choose}
+          onFeaturesChoose={choose}
         />
       )}
       {!film ? (
