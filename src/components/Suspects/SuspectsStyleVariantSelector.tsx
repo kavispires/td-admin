@@ -1,11 +1,13 @@
 import { FilterSegments } from '@components/Common';
 import { useQueryParams } from '@hooks/useQueryParams';
+import { ConfigProvider } from 'antd';
 
 const options = [
   { value: 'gb', title: 'Ghibli', icon: 'GB' },
   { value: 'rl', title: 'Realistic', icon: 'RL' },
   { value: 'px', title: 'Pixar', icon: 'PX' },
   { value: 'fx', title: 'Fox', icon: 'FX' },
+  { value: 'zt', title: 'ZT', icon: 'ZT' },
 ];
 
 export function SuspectsStyleVariantSelector() {
@@ -13,11 +15,13 @@ export function SuspectsStyleVariantSelector() {
   const variant = queryParams.get('variant') || 'gb';
 
   return (
-    <FilterSegments
-      label="Style Variant"
-      onChange={(value) => addParam('variant', value)}
-      options={options}
-      value={variant}
-    />
+    <ConfigProvider theme={{ components: { Segmented: { fontSize: 12, controlPaddingHorizontal: 5 } } }}>
+      <FilterSegments
+        label="Style Variant"
+        onChange={(value) => addParam('variant', value)}
+        options={options}
+        value={variant}
+      />
+    </ConfigProvider>
   );
 }
