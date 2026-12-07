@@ -13,6 +13,7 @@ const FIELD_OPTIONS = [
   { value: 'race', label: 'Race' },
   { value: 'build', label: 'Build' },
   { value: 'height', label: 'Height' },
+  { value: 'animalType', label: 'Animal' },
   { value: 'features', label: 'Features' },
   { value: 'tags', label: 'Tag count' },
   { value: 'animal', label: 'Animal indicator' },

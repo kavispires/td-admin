@@ -9,7 +9,7 @@ import type {
   SuspectExtendedInfoData,
   TestimonyStatementCardData,
 } from '@types';
-import { groupBy, orderBy, random, sample, sampleSize, shuffle, sumBy, uniq, uniqBy } from 'lodash';
+import { countBy, groupBy, orderBy, random, sample, sampleSize, shuffle, sumBy, uniq, uniqBy } from 'lodash';
 
 export type CharacterFact = {
   testimonyId: string;
@@ -67,6 +67,15 @@ export type FeatureFilmDatabase = {
   testimonyAnswers: Dictionary<TestimonyAnswers>;
   archetypes: Dictionary<CharacterArchetypeData>;
   items: Dictionary<ItemData>;
+};
+
+export type ProductionChoices = {
+  movieTitle: string;
+  genreId: string;
+  subGenreId: string;
+  featureIds: string[];
+  roleIds: string[];
+  actorIds: Dictionary<string>;
 };
 
 const POSITIVE_ROLES = [
@@ -167,23 +176,25 @@ export function getCastingCandidates(
   roles: MovieGenres['roles'],
   suspects: Dictionary<MovieActor>,
   chosen: Dictionary<MovieActor>,
+  minimumOptions = 1,
 ) {
   const used = new Set(Object.values(chosen).map((actor) => actor.id));
   const available = uniqBy(Object.values(suspects), 'id').filter((actor) => !used.has(actor.id));
   const role = roles[roleId];
   if (!role) throw new Error(`Unavailable character role: ${roleId}.`);
+  if (available.length < roleIds.length - Object.keys(chosen).length + minimumOptions - 1) return [];
   const relatedCount = roleIds.filter(
     (id) => isRomanticRole(roles[id]) || isSexualizedRole(roles[id]),
   ).length;
   const sexualizedCount = roleIds.filter((id) => isSexualizedRole(roles[id])).length;
+  const deckCounts = countBy(available, 'deck');
+  const adultCounts = countBy(available.filter(isAdultActor), 'deck');
   if (roleId === 'protagonist') {
     return available.filter(
       (actor) =>
         (!sexualizedCount || isAdultActor(actor)) &&
-        available.filter((candidate) => candidate.deck === actor.deck).length >= relatedCount + 1 &&
-        (!sexualizedCount ||
-          available.filter((candidate) => candidate.deck === actor.deck && isAdultActor(candidate)).length >=
-            sexualizedCount + 1),
+        (!relatedCount || deckCounts[actor.deck] >= relatedCount + minimumOptions) &&
+        (!sexualizedCount || adultCounts[actor.deck] >= sexualizedCount + minimumOptions),
     );
   }
   if (isRomanticRole(role) || isSexualizedRole(role)) {
@@ -233,16 +244,44 @@ export function generateFeatureFilm(
   language: Language,
   db: FeatureFilmDatabase,
   episodes: ShowEpisodes = 8,
+  choices?: ProductionChoices,
 ): FeatureFilm {
-  const prefix = sample(Object.values(db.movies).filter((movie) => movie.prefix.trim()));
-  const suffix = sample(Object.values(db.movies).filter((movie) => movie.suffix.trim()));
-  const genre = sample(Object.values(db.genresData.genres));
-  const subGenre = sample(Object.values(db.genresData.subGenres));
+  const prefixes = Object.values(db.movies).filter((movie) => movie.prefix.trim());
+  const suffixes = Object.values(db.movies).filter((movie) => movie.suffix.trim());
+  const prefix = sample(prefixes);
+  const suffix = sample(suffixes);
+  const genre = choices ? db.genresData.genres[choices.genreId] : sample(Object.values(db.genresData.genres));
+  const subGenre = choices
+    ? db.genresData.subGenres[choices.subGenreId]
+    : sample(Object.values(db.genresData.subGenres));
   if (!prefix || !suffix || !genre || !subGenre) {
     throw new Error('Movie titles, genres, and subgenres are required to generate a production.');
   }
+  if (
+    choices &&
+    !prefixes.some((entry) =>
+      suffixes.some((ending) => `${entry.prefix.trim()} ${ending.suffix.trim()}` === choices.movieTitle),
+    )
+  ) {
+    throw new Error('The selected title is not available from the movie title resource.');
+  }
 
-  const roleIds = getProductionRoleIds(type, db.genresData, genre, subGenre);
+  const roleIds = choices ? choices.roleIds : getProductionRoleIds(type, db.genresData, genre, subGenre);
+  if (
+    choices &&
+    (new Set(roleIds).size !== roleIds.length ||
+      roleIds.some((id) => !db.genresData.roles[id]) ||
+      [...genre.rolesIds, ...subGenre.rolesIds].some((id) => !roleIds.includes(id)) ||
+      roleIds.length < (type === 'show' ? 10 : 5))
+  )
+    throw new Error('The selected cast does not include all required unique roles.');
+  if (
+    choices &&
+    (new Set(choices.featureIds).size !== choices.featureIds.length ||
+      choices.featureIds.some((id) => !db.genresData.features[id]))
+  ) {
+    throw new Error('The selected feature bundle contains unavailable or repeated features.');
+  }
   const count = roleIds.length;
   const actors = uniqBy(Object.values(db.suspects), 'id');
   const statements = uniqBy(
@@ -262,7 +301,10 @@ export function generateFeatureFilm(
 
   const chosen: Dictionary<MovieActor> = {};
   for (const roleId of roleIds) {
-    const actor = sample(getCastingCandidates(roleId, roleIds, db.genresData.roles, db.suspects, chosen));
+    const candidates = getCastingCandidates(roleId, roleIds, db.genresData.roles, db.suspects, chosen);
+    const actor = choices
+      ? candidates.find((candidate) => candidate.id === choices.actorIds[roleId])
+      : sample(candidates);
     if (!actor)
       throw new Error(
         `No compatible suspect is available for ${db.genresData.roles[roleId].title[language]}.`,
@@ -314,8 +356,10 @@ export function generateFeatureFilm(
       personality,
     };
   });
-  const movieTitle = `${prefix.prefix} ${suffix.suffix}`;
-  const features = sampleSize(Object.values(db.genresData.features), random(0, 2));
+  const movieTitle = choices ? choices.movieTitle : `${prefix.prefix} ${suffix.suffix}`;
+  const features = choices
+    ? choices.featureIds.map((id) => db.genresData.features[id])
+    : sampleSize(Object.values(db.genresData.features), random(0, 2));
   const purposes: StoryObject['purpose'][] = ['story', 'climax', 'red-herring'];
   const props = sampleSize(items, propsCount).map((item, index) => ({ item, purpose: purposes[index] }));
   const rating = genre.rating + subGenre.rating + sumBy(features, 'rating');

@@ -67,6 +67,7 @@ export function makeMovieDatabase(): FeatureFilmDatabase {
       name: { pt: `Objeto ${index}`, en: `Object ${index}` },
     };
   }
+
   for (let index = 0; index < 36; index++) {
     const id = `archetype-${index}`;
     database.archetypes[id] = {
@@ -79,4 +80,37 @@ export function makeMovieDatabase(): FeatureFilmDatabase {
     };
   }
   return database;
+}
+
+export function makeGuidedMovieDatabase(): FeatureFilmDatabase {
+  const db = makeMovieDatabase();
+  db.movies.return = { id: 'return', prefix: 'The', suffix: 'Return' };
+  db.movies.reunion = { id: 'reunion', prefix: 'The', suffix: 'Reunion' };
+  const genre = db.genresData.genres.drama;
+  const subGenre = db.genresData.subGenres.mystery;
+  const feature = db.genresData.features.twist;
+  db.genresData.genres = {};
+  db.genresData.subGenres = {};
+  db.genresData.features = {};
+  for (let index = 0; index < 3; index++) {
+    const genreId = `genre-${index}`;
+    const subGenreId = `subgenre-${index}`;
+    const featureId = `feature-${index}`;
+    db.genresData.genres[genreId] = {
+      ...genre,
+      id: genreId,
+      name: { pt: `Gênero ${index}`, en: `Genre ${index}` },
+    };
+    db.genresData.subGenres[subGenreId] = {
+      ...subGenre,
+      id: subGenreId,
+      name: { pt: `Subgênero ${index}`, en: `Subgenre ${index}` },
+    };
+    db.genresData.features[featureId] = {
+      ...feature,
+      id: featureId,
+      name: { pt: `Característica ${index}`, en: `Feature ${index}` },
+    };
+  }
+  return db;
 }
