@@ -1,0 +1,1 @@
+import{t as e}from"./useBaseUrl-Cc-otwHP.js";function t(t,n=`images`,r=`jpg`){let i=t.replace(/-/g,`/`),{getUrl:a}=e(n===`classic`?`classic`:i.startsWith(`td`)?`images-decks`:`images`);return a(`${i}.${r}`)}export{t};
