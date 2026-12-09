@@ -1,11 +1,12 @@
 import { buildAssetUrl, buildFirestoreConsoleUrl, encodeFirestorePath } from '@utils/urls';
 import { useMemo } from 'react';
 
-export function useBaseUrl(library: 'images' | 'sprites' | 'resources' | 'classic') {
+export function useBaseUrl(library: 'images' | 'images-decks' | 'sprites' | 'resources' | 'classic') {
   return useMemo(() => {
     const baseUrl = import.meta.env.VITE__TD_BASE_URL;
     const folders = {
       images: import.meta.env.VITE__TD_IMAGES,
+      'images-decks': import.meta.env.VITE__TD_IMAGES_DECKS,
       sprites: import.meta.env.VITE__TD_SPRITES,
       resources: import.meta.env.VITE__TD_RESOURCES,
       classic: import.meta.env.VITE__TD_CLASSIC,

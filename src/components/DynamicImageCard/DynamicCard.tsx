@@ -1,5 +1,5 @@
 // Hooks
-import { useBaseUrl } from '@hooks/useBaseUrl';
+import { useTDImageCardUrl } from '@hooks/useTDImageCardUrl';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 // Sass
@@ -126,13 +126,11 @@ export function DynamicCard({
   style,
   ...rest
 }: DynamicCardProps) {
-  const { getUrl } = useBaseUrl('images');
+  const imageUrl = useTDImageCardUrl(backgroundImageId);
 
   if (!backgroundImageId) {
     return null;
   }
-
-  const imagePath = backgroundImageId.replace(/-/g, '/');
 
   return (
     <div
@@ -140,7 +138,7 @@ export function DynamicCard({
       style={{
         width: `${width}px`,
         height: `${width * aspectRatio}px`,
-        backgroundImage: `url(${getUrl(imagePath)}.jpg)`,
+        backgroundImage: `url(${imageUrl})`,
         ...style,
       }}
       {...rest}

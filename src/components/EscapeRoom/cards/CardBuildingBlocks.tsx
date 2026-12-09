@@ -14,6 +14,7 @@ import { Glyph as GlyphSprite } from '@components/Sprites/Glyph';
 import { Item as ItemSprite } from '@components/Sprites/Item';
 import { WarehouseGood as WarehouseGoodSprite } from '@components/Sprites/WarehouseGood';
 import { useBaseUrl as useTDBaseUrl } from '@hooks/useBaseUrl';
+import { useTDImageCardUrl } from '@hooks/useTDImageCardUrl';
 import type { Align, BoxVariant, Pos, Size } from './escape-room-types';
 
 export function Markdown({ children, className = '' }: { children?: string; className?: string }) {
@@ -254,15 +255,14 @@ type ImageCoverProps = {
   width: number;
 } & ElementProps;
 export function ImageCover({ id, width, children, className }: ImageCoverProps) {
-  const baseUrl = useTDBaseUrl('images');
-  const cardId = id.replace(/-/g, '/');
+  const imageUrl = useTDImageCardUrl(id);
   return (
     <div
       className={className}
       style={{
         width: `${width}px`,
         height: `${width * 1.5}px`,
-        backgroundImage: `url(${baseUrl}/${cardId}.jpg)`,
+        backgroundImage: `url(${imageUrl})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}

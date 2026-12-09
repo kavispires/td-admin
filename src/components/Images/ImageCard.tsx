@@ -2,6 +2,7 @@
 
 // Hooks
 import { useBaseUrl } from '@hooks/useBaseUrl';
+import { useTDImageCardUrl } from '@hooks/useTDImageCardUrl';
 import { Image, type ImageProps } from 'antd';
 import clsx from 'clsx';
 
@@ -39,14 +40,14 @@ export const ImageCard = ({
   fileExtension = 'jpg',
 }: ImageCardProps) => {
   const { getUrl } = useBaseUrl('images');
-  const imageURL = cardId.replace(/-/g, '/');
+  const imageURL = useTDImageCardUrl(cardId, 'images', fileExtension);
 
   return (
     <div className={clsx('image-card', className)}>
       <Image
         fallback={getUrl('back/default.jpg')}
         preview={preview}
-        src={getUrl(`${imageURL}.${fileExtension}`)}
+        src={imageURL}
         width={cardWidth}
       />
     </div>
