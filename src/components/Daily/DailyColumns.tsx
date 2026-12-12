@@ -273,6 +273,36 @@ export const dailyColumns: TableColumnsType<DailyEntry> = [
     },
   },
   {
+    title: 'Épocas',
+    dataIndex: ['challenges', 'epocas'],
+    key: 'epocas',
+    render: (entry: DailyEntry['challenges']['epocas']) => {
+      if (!entry) return <Tag>Not available</Tag>;
+
+      return (
+        <EntryCell>
+          <GameNumber>{entry.number}</GameNumber>
+          <GameInfo label="Events">{entry.events.length}</GameInfo>
+          <GamePopover entry={entry}>
+            <Space
+              orientation="vertical"
+              style={{ maxWidth: 400 }}
+            >
+              {entry.events.map(({ year, event }) => (
+                <GameInfo
+                  key={year}
+                  label={String(year)}
+                >
+                  {event}
+                </GameInfo>
+              ))}
+            </Space>
+          </GamePopover>
+        </EntryCell>
+      );
+    },
+  },
+  {
     title: 'Filmaço',
     dataIndex: ['challenges', 'filmaco'],
     key: 'filmaco',

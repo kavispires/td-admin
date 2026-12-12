@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_VERSION_HISTORY_KEY, DEFAULT_MIN_APP_VERSION } from '../utils/constants';
+import { type DailyEpocasEntry, useDailyEpocasGames } from '../utils/games/daily-epocas';
 import type { DailyPanicoEntry } from '../utils/games/daily-panico';
 import type { UseDailyGeneratorResponse } from '../utils/types';
 import { type UseLoadDailySetupResponse, useLoadDailySetup } from './useLoadDailySetup';
@@ -19,6 +20,7 @@ vi.mock('../utils/games/daily-alienado', () => ({ useDailyAlienadoGames: mocks.g
 vi.mock('../utils/games/daily-aqui-o', () => ({ useDailyAquiOGames: mocks.game }));
 vi.mock('../utils/games/daily-arte-ruim', () => ({ useDailyArteRuimGames: mocks.game }));
 vi.mock('../utils/games/daily-conjuntos', () => ({ useDailyConjuntosGames: mocks.game }));
+vi.mock('../utils/games/daily-epocas', () => ({ useDailyEpocasGames: vi.fn() }));
 vi.mock('../utils/games/daily-filmaco', () => ({ useDailyFilmacoGames: mocks.game }));
 vi.mock('../utils/games/daily-investigacao', () => ({ useDailyInvestigacaoGames: mocks.game }));
 vi.mock('../utils/games/daily-mapeamento', () => ({ useDailyMapeamentoGames: mocks.game }));
@@ -33,6 +35,13 @@ vi.mock('../utils/games/daily-ta-na-cara', () => ({ useDailyTaNaCaraGames: mocks
 vi.mock('../utils/games/daily-vitral', () => ({ useDailyVitralGames: mocks.game }));
 
 const id = '2026-10-21';
+const epocasEntry: DailyEpocasEntry = {
+  id,
+  number: 1,
+  type: 'epocas',
+  setId: 'history-year-events-pt',
+  events: [{ year: 1900, event: 'Historical event' }],
+};
 const panicoEntry: DailyPanicoEntry = {
   id,
   number: 1,
@@ -72,6 +81,7 @@ function loadSetup(enabled = true, minAppVersion?: string): UseLoadDailySetupRes
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.game.mockReturnValue(completed);
+  vi.mocked(useDailyEpocasGames).mockReturnValue({ ...completed, entries: { [id]: epocasEntry } });
   mocks.panico.mockReturnValue({
     ...completed,
     entries: { [id]: panicoEntry },
@@ -123,6 +133,32 @@ describe('daily bundle minimum app version', () => {
     expect(result.historyUpdates).not.toHaveProperty(APP_VERSION_HISTORY_KEY);
     expect(result.entries[0].challenges).not.toHaveProperty(APP_VERSION_HISTORY_KEY);
     expect(result.isMissingEntries).toBe(false);
+  });
+});
+
+describe('Épocas daily setup integration', () => {
+  it('bundles a generated challenge with its history update', () => {
+    const result = loadSetup();
+
+    expect(result.entries[0].challenges.epocas).toEqual(epocasEntry);
+    expect(result.historyUpdates.epocas).toEqual(completed.historyUpdate);
+    expect(result.isMissingEntries).toBe(false);
+  });
+
+  it('reports an active generator failure and marks its missing date incomplete', () => {
+    vi.mocked(useDailyEpocasGames).mockReturnValueOnce({
+      ...completed,
+      entries: {},
+      errors: ['No puzzle for this date.'],
+      isError: true,
+      isSuccess: false,
+    });
+
+    const result = loadSetup();
+
+    expect(result.errors).toEqual(['[Épocas] No puzzle for this date.']);
+    expect(result.isError).toBe(true);
+    expect(result.missingEntries).toEqual([id]);
   });
 });
 

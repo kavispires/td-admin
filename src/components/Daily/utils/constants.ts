@@ -14,6 +14,7 @@ export const DAILY_GAMES_KEYS = {
   ARTE_RUIM: 'arte-ruim',
   // COMUNICACAO_ALIENIGENA: 'comunicacao-alienigena', // Renamed to ALIENADO
   ALIENADO: 'alienado',
+  EPOCAS: 'epocas',
   // CONTROLE_DE_ESTOQUE: 'controle-de-estoque', // Renamed to ESTOQUISTA
   ESTOQUISTA: 'estoquista',
   FILMACO: 'filmaco',

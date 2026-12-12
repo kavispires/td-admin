@@ -62,6 +62,7 @@ function batch(version = '2.0.40'): UseLoadDailySetupResponse {
       'arte-ruim': update,
       'aqui-o': update,
       alienado: update,
+      epocas: update,
       investigacao: update,
       filmaco: update,
       mapeamento: update,

@@ -17,11 +17,6 @@ vi.mock('@components/DataLoadingWrapper', () => ({
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
-vi.mock('antd', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('antd')>()),
-  Table: () => null,
-}));
-vi.mock('./DailyColumns', () => ({ dailyColumns: [] }));
 vi.mock('./hooks', () => ({
   useLoadDailySetup: mocks.load,
   useSaveDailySetup: mocks.save,
@@ -31,7 +26,9 @@ vi.mock('./hooks/useDailyMinAppVersion', () => ({ useDailyMinAppVersion: mocks.v
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.load.mockReturnValue({
-    entries: [{ id: '2026-10-27', minAppVersion: '2.0.40', challenges: {}, contributions: {} }],
+    entries: [
+      { key: '2026-10-27', id: '2026-10-27', minAppVersion: '2.0.40', challenges: {}, contributions: {} },
+    ],
     isLoading: false,
     isGenerating: false,
     isMissingEntries: false,
@@ -58,6 +55,15 @@ function renderPopulation() {
   }
   return { html, saveButton, input };
 }
+
+it('shows missing Épocas data and blocks saving an incomplete batch', () => {
+  mocks.load.mockReturnValue({ ...mocks.load(), isMissingEntries: true, missingEntries: ['2026-10-27'] });
+  const { html, saveButton } = renderPopulation();
+
+  expect(html).toContain('Épocas');
+  expect(html).toContain('Not available');
+  expect(saveButton).toContain('disabled=""');
+});
 
 describe('Daily Population minimum app version controls', () => {
   it('passes the accepted version to generation and enables saving valid drafts', () => {

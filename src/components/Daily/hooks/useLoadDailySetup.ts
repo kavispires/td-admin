@@ -7,6 +7,7 @@ import { type DailyAlienadoEntry, useDailyAlienadoGames } from '../utils/games/d
 import { type DailyAquiOEntry, useDailyAquiOGames } from '../utils/games/daily-aqui-o';
 import { type DailyArteRuimEntry, useDailyArteRuimGames } from '../utils/games/daily-arte-ruim';
 import { type DailyConjuntosEntry, useDailyConjuntosGames } from '../utils/games/daily-conjuntos';
+import { type DailyEpocasEntry, useDailyEpocasGames } from '../utils/games/daily-epocas';
 import { type DailyFilmacoEntry, useDailyFilmacoGames } from '../utils/games/daily-filmaco';
 import { type DailyInvestigacaoEntry, useDailyInvestigacaoGames } from '../utils/games/daily-investigacao';
 import { type DailyMapeamentoEntry, useDailyMapeamentoGames } from '../utils/games/daily-mapeamento';
@@ -27,6 +28,7 @@ type GamesEntries = {
   'arte-ruim'?: DailyArteRuimEntry;
   'aqui-o'?: DailyAquiOEntry;
   alienado?: DailyAlienadoEntry;
+  epocas?: DailyEpocasEntry;
   investigacao?: DailyInvestigacaoEntry;
   filmaco?: DailyFilmacoEntry;
   mapeamento?: DailyMapeamentoEntry;
@@ -66,6 +68,7 @@ export type DailyHistoryUpdates = {
   'arte-ruim': HistoryPayload;
   'aqui-o': HistoryPayload;
   alienado: HistoryPayload;
+  epocas: HistoryPayload;
   investigacao: HistoryPayload;
   filmaco: HistoryPayload;
   mapeamento: HistoryPayload;
@@ -148,6 +151,7 @@ export function useLoadDailySetup(
   const aquiO = useDailyAquiOGames(enableBuilders, queryLanguage, batchSize, historyQuery.data ?? {});
   const arteRuim = useDailyArteRuimGames(enableBuilders, queryLanguage, batchSize, historyQuery.data ?? {});
   const alienado = useDailyAlienadoGames(enableBuilders, queryLanguage, batchSize, historyQuery.data ?? {});
+  const epocas = useDailyEpocasGames(enableBuilders, queryLanguage, batchSize, historyQuery.data ?? {});
   const filmaco = useDailyFilmacoGames(enableBuilders, queryLanguage, batchSize, historyQuery.data ?? {});
   const palavreado = useDailyPalavreadoGames(
     enableBuilders,
@@ -204,6 +208,7 @@ export function useLoadDailySetup(
           'arte-ruim': arteRuim.entries[id],
           'aqui-o': aquiO.entries[id],
           alienado: alienado.entries[id],
+          epocas: epocas.entries[id],
           investigacao: investigacao.entries[id],
           filmaco: filmaco.entries[id],
           organiku: organiku.entries[id],
@@ -236,6 +241,7 @@ export function useLoadDailySetup(
     arteRuim.entries,
     aquiO.entries,
     alienado.entries,
+    epocas.entries,
     filmaco.entries,
     organiku.entries,
     palavreado.entries,
@@ -259,6 +265,7 @@ export function useLoadDailySetup(
       'arte-ruim': arteRuim.historyUpdate,
       'aqui-o': aquiO.historyUpdate,
       alienado: alienado.historyUpdate,
+      epocas: epocas.historyUpdate,
       investigacao: investigacao.historyUpdate,
       filmaco: filmaco.historyUpdate,
       mapeamento: mapeamento.historyUpdate,
@@ -277,6 +284,7 @@ export function useLoadDailySetup(
       arteRuim.historyUpdate,
       aquiO.historyUpdate,
       alienado.historyUpdate,
+      epocas.historyUpdate,
       investigacao.historyUpdate,
       filmaco.historyUpdate,
       mapeamento.historyUpdate,
@@ -299,6 +307,7 @@ export function useLoadDailySetup(
       ...arteRuim.errors.map((e) => `[Arte Ruim] ${e}`),
       ...aquiO.errors.map((e) => `[Aqui Ó] ${e}`),
       ...alienado.errors.map((e) => `[Alienado] ${e}`),
+      ...epocas.errors.map((e) => `[Épocas] ${e}`),
       ...investigacao.errors.map((e) => `[Investigação] ${e}`),
       ...filmaco.errors.map((e) => `[Filmaço] ${e}`),
       ...mapeamento.errors.map((e) => `[Mapeamento] ${e}`),
@@ -317,6 +326,7 @@ export function useLoadDailySetup(
       arteRuim.errors,
       aquiO.errors,
       alienado.errors,
+      epocas.errors,
       investigacao.errors,
       filmaco.errors,
       mapeamento.errors,
@@ -339,6 +349,7 @@ export function useLoadDailySetup(
     arteRuim.isLoading ||
     aquiO.isLoading ||
     alienado.isLoading ||
+    epocas.isLoading ||
     filmaco.isLoading ||
     palavreado.isLoading ||
     panico.isLoading ||
@@ -357,6 +368,7 @@ export function useLoadDailySetup(
     arteRuim.isGenerating ||
     aquiO.isGenerating ||
     alienado.isGenerating ||
+    epocas.isGenerating ||
     filmaco.isGenerating ||
     palavreado.isGenerating ||
     panico.isGenerating ||
@@ -377,6 +389,7 @@ export function useLoadDailySetup(
     arteRuim.isError ||
     aquiO.isError ||
     alienado.isError ||
+    epocas.isError ||
     filmaco.isError ||
     palavreado.isError ||
     panico.isError ||
@@ -401,6 +414,7 @@ export function useLoadDailySetup(
         !entry.challenges?.['arte-ruim'] ||
         !entry.challenges?.['aqui-o'] ||
         !entry.challenges?.alienado ||
+        !entry.challenges?.epocas ||
         !entry.challenges?.investigacao ||
         !entry.challenges?.filmaco ||
         !entry.challenges?.organiku ||

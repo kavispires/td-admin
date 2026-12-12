@@ -84,6 +84,14 @@ function DebugDailyFilters() {
       </div>
       <div>
         <Checkbox
+          checked={debugState.epocas}
+          onChange={() => toggleDebugMode('epocas')}
+        >
+          Épocas
+        </Checkbox>
+      </div>
+      <div>
+        <Checkbox
           checked={debugState.filmaco}
           onChange={() => toggleDebugMode('filmaco')}
         >

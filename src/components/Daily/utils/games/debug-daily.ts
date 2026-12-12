@@ -8,6 +8,7 @@ type DebugDailyState = {
   'arte-ruim': boolean;
   picaco: boolean;
   alienado: boolean;
+  epocas: boolean;
   investigacao: boolean;
   mapeamento: boolean;
   pirralhos: boolean;
@@ -35,6 +36,7 @@ const loadInitialState = (): DebugDailyState => {
     'arte-ruim': false,
     picaco: false,
     alienado: false,
+    epocas: false,
     investigacao: false,
     filmaco: false,
     organiku: false,
@@ -69,6 +71,7 @@ debugDailyStore.subscribe(() => {
       'arte-ruim': debugDailyStore.state['arte-ruim'],
       picaco: debugDailyStore.state.picaco,
       alienado: debugDailyStore.state.alienado,
+      epocas: debugDailyStore.state.epocas,
       mapeamento: debugDailyStore.state.mapeamento,
       pirralhos: debugDailyStore.state.pirralhos,
       investigacao: debugDailyStore.state.investigacao,
@@ -107,6 +110,7 @@ export const resetAllDebugModes = () => {
     'arte-ruim': false,
     picaco: false,
     alienado: false,
+    epocas: false,
     mapeamento: false,
     pirralhos: false,
     investigacao: false,

@@ -5,24 +5,27 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it('adds Pânico defaults to saved debugger preferences and persists toggles and resets', async () => {
-  let savedState = JSON.stringify({ organiku: true });
-  vi.stubGlobal('localStorage', {
-    getItem: vi.fn(() => savedState),
-    setItem: vi.fn((_key: string, value: string) => {
-      savedState = value;
-    }),
-  });
-  const { debugDailyStore, toggleDebugMode, resetAllDebugModes } = await import('./debug-daily');
+it.each(['panico', 'epocas'] as const)(
+  'adds %s defaults and persists debugger toggles and resets',
+  async (game) => {
+    let savedState = JSON.stringify({ organiku: true });
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(() => savedState),
+      setItem: vi.fn((_key: string, value: string) => {
+        savedState = value;
+      }),
+    });
+    const { debugDailyStore, toggleDebugMode, resetAllDebugModes } = await import('./debug-daily');
 
-  expect(debugDailyStore.state.organiku).toBe(true);
-  expect(debugDailyStore.state.panico).toBe(false);
+    expect(debugDailyStore.state.organiku).toBe(true);
+    expect(debugDailyStore.state[game]).toBe(false);
 
-  toggleDebugMode('panico');
-  expect(debugDailyStore.state.panico).toBe(true);
-  expect(JSON.parse(savedState)).toMatchObject({ organiku: true, panico: true });
+    toggleDebugMode(game);
+    expect(debugDailyStore.state[game]).toBe(true);
+    expect(JSON.parse(savedState)).toMatchObject({ organiku: true, [game]: true });
 
-  resetAllDebugModes();
-  expect(debugDailyStore.state.panico).toBe(false);
-  expect(JSON.parse(savedState)).toMatchObject({ organiku: false, panico: false });
-});
+    resetAllDebugModes();
+    expect(debugDailyStore.state[game]).toBe(false);
+    expect(JSON.parse(savedState)).toMatchObject({ organiku: false, [game]: false });
+  },
+);
