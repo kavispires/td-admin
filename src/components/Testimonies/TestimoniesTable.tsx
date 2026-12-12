@@ -23,11 +23,11 @@ import {
 import { orderBy, sample } from 'lodash';
 import { useMemo, useState } from 'react';
 import { TestimonyAnswerExpandedRow } from './TestimonyAnswerExpandedRow';
-import { filterAdultSuspects } from './utils';
+import { calculateSuspectAnswersData, filterAdultSuspects } from './utils';
 
 export type TestimoniesContentProps = ReturnType<typeof useTestimoniesResource>;
 
-type RowData = TestimonyStatementCardData & { answersCount: number };
+type RowData = TestimonyStatementCardData & { answersCount: number; incompleteCount: number };
 
 export function TestimoniesTable({
   data,
@@ -46,10 +46,26 @@ export function TestimoniesTable({
 
   const entriesRowData = useMemo(() => {
     return orderBy(
-      Object.values(questions).map((entry) => ({
-        ...entry,
-        answersCount: availableSuspectIds.filter((id) => (data[entry.id]?.[id]?.length ?? 0) > 0).length,
-      })),
+      Object.values(questions).map((entry) => {
+        let answersCount = 0;
+        let incompleteCount = 0;
+        availableSuspectIds.forEach((id) => {
+          const { complete, yesCount, noCount } = calculateSuspectAnswersData(
+            id,
+            entry.id,
+            data[entry.id] ?? {},
+          );
+          if (complete) {
+            answersCount += 1;
+          } else if (
+            (yesCount > 0 && yesCount < 4 && noCount === 0) ||
+            (noCount > 0 && noCount < 4 && yesCount === 0)
+          ) {
+            incompleteCount += 1;
+          }
+        });
+        return { ...entry, answersCount, incompleteCount };
+      }),
       (entry) => Number(entry.id.split('-')[1]),
       'asc',
     );
@@ -127,26 +143,31 @@ export function TestimoniesTable({
       dataIndex: 'answersCount',
       key: 'answersCount',
       sorter: (a, b) => a.answersCount - b.answersCount,
-      render: (_, { answersCount }) => {
+      render: (_, { answersCount, incompleteCount }) => {
         const range = answerCountRange.maximum - answerCountRange.minimum;
         const bluePercentage = range > 0 ? ((answersCount - answerCountRange.minimum) / range) * 100 : 50;
         return (
-          <Typography.Text>
-            {answersCount}{' '}
-            <Tag
-              style={
-                totalSuspects > 0
-                  ? {
-                      background: `color-mix(in srgb, ${token.orange1}, ${token.blue1} ${bluePercentage}%)`,
-                      borderColor: `color-mix(in srgb, ${token.orange3}, ${token.blue3} ${bluePercentage}%)`,
-                      color: `color-mix(in srgb, ${token.orange7}, ${token.blue7} ${bluePercentage}%)`,
-                    }
-                  : undefined
-              }
-            >
-              {totalSuspects > 0 ? `${Math.round((answersCount / totalSuspects) * 100)}%` : 'N/A'}
-            </Tag>
-          </Typography.Text>
+          <Tooltip title="Adult suspects with a sum of absolute answer values of at least 4 have enough answers. Incomplete is Incomplete+ plus Incomplete− from batch selection: only positive or only negative answers totaling below 4. Unanswered and mixed-polarity entries are excluded from Incomplete.">
+            <Flex vertical>
+              <Typography.Text>
+                {answersCount}{' '}
+                <Tag
+                  style={
+                    totalSuspects > 0
+                      ? {
+                          background: `color-mix(in srgb, ${token.orange1}, ${token.blue1} ${bluePercentage}%)`,
+                          borderColor: `color-mix(in srgb, ${token.orange3}, ${token.blue3} ${bluePercentage}%)`,
+                          color: `color-mix(in srgb, ${token.orange7}, ${token.blue7} ${bluePercentage}%)`,
+                        }
+                      : undefined
+                  }
+                >
+                  {totalSuspects > 0 ? `${Math.round((answersCount / totalSuspects) * 100)}%` : 'N/A'}
+                </Tag>
+              </Typography.Text>
+              <Typography.Text type="secondary">Incomplete: {incompleteCount}</Typography.Text>
+            </Flex>
+          </Tooltip>
         );
       },
     },
