@@ -1,7 +1,36 @@
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { expect, it } from 'vitest';
 import { createSuspectExtendedInfo } from './createSuspectExtendedInfo';
-import { applySuspectFilters, type SuspectFilters } from './SuspectsListingFilters';
+import { applySuspectFilters, parseSuspectFilters, type SuspectFilters } from './SuspectsListingFilters';
+
+it('round-trips complete and unfinished rules, match mode, and Unicode text', () => {
+  const filters: SuspectFilters = {
+    match: 'any',
+    rules: [
+      { id: 'existing', field: 'name.pt', operator: 'contains', value: 'João & Ana + ?' },
+      { id: 'draft', operator: 'missing', value: '' },
+      { id: 'empty-value', field: 'animal', operator: 'equals', value: '' },
+    ],
+  };
+  expect(parseSuspectFilters(JSON.stringify(filters))).toEqual(filters);
+  expect(parseSuspectFilters(null)).toEqual({ match: 'all', rules: [] });
+});
+
+it.each([
+  '',
+  '{',
+  'null',
+  '[]',
+  '{"match":"other","rules":[]}',
+  '{"match":"all","rules":[null]}',
+  '{"match":"all","rules":[{"id":"x","field":"unknown","operator":"missing","value":""}]}',
+  '{"match":"all","rules":[{"id":"x","field":"animal","operator":"bad","value":""}]}',
+  '{"match":"all","rules":[{"id":"x","field":"extendedInfo","operator":"contains","value":"x"}]}',
+  '{"match":"all","rules":[{"id":"x","operator":"missing","value":3}]}',
+  '{"match":"all","rules":[{"id":"x","operator":"missing","value":""},{"id":"x","operator":"missing","value":""}]}',
+])('rejects invalid URL filter data (%s)', (raw) => {
+  expect(() => parseSuspectFilters(raw)).toThrow();
+});
 
 const first: SuspectCardData = {
   id: 'us-001',

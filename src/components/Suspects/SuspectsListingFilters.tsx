@@ -2,7 +2,7 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { stringRemoveAccents } from '@utils/string';
 import { Button, Collapse, Flex, Input, Select, Typography } from 'antd';
-import { get, uniq, uniqueId } from 'lodash';
+import { get, uniq } from 'lodash';
 
 const FIELDS = [
   { value: 'id', label: 'ID', kind: 'text' },
@@ -54,6 +54,44 @@ export type SuspectFilters = {
   match: 'all' | 'any';
   rules: SuspectFilterRule[];
 };
+
+function isFilterRule(value: unknown): value is SuspectFilterRule {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('id' in value) ||
+    typeof value.id !== 'string' ||
+    !value.id.trim() ||
+    !('operator' in value) ||
+    !('value' in value) ||
+    typeof value.value !== 'string'
+  )
+    return false;
+  const field = 'field' in value ? value.field : undefined;
+  const definition = FIELDS.find((option) => option.value === field);
+  return (
+    (field === undefined || definition !== undefined) &&
+    getOperators(definition?.kind).some((option) => option.value === value.operator)
+  );
+}
+
+export function parseSuspectFilters(raw: string | null): SuspectFilters {
+  if (raw === null) return { match: 'all', rules: [] };
+  const value: unknown = JSON.parse(raw);
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('match' in value) ||
+    (value.match !== 'all' && value.match !== 'any') ||
+    !('rules' in value) ||
+    !Array.isArray(value.rules) ||
+    !value.rules.every(isFilterRule) ||
+    new Set(value.rules.map((rule) => rule.id)).size !== value.rules.length
+  ) {
+    throw new Error('Invalid suspect filter rules.');
+  }
+  return { match: value.match, rules: value.rules };
+}
 
 type ActiveRule = SuspectFilterRule & { field: SuspectFilterField };
 
@@ -292,10 +330,7 @@ export function SuspectsListingFilters({
                   onClick={() =>
                     onChange({
                       ...value,
-                      rules: [
-                        ...value.rules,
-                        { id: uniqueId('suspect-filter-'), operator: 'missing', value: '' },
-                      ],
+                      rules: [...value.rules, { id: crypto.randomUUID(), operator: 'missing', value: '' }],
                     })
                   }
                   size="small"

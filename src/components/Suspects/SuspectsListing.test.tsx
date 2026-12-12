@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
 import { App, ConfigProvider } from 'antd';
 import type { ComponentProps } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { SuspectsListing } from './SuspectsListing';
 
@@ -87,7 +87,29 @@ function resource<T>(data: Dictionary<T>): UseResourceFirestoreDataReturnType<T>
   };
 }
 
-function setup(search = '', description = 'A careful investigator') {
+function FilterUrlHistory() {
+  const { queryParams } = useQueryParams();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output aria-label="Listing URL">{queryParams.toString()}</output>
+      <button
+        onClick={() => navigate(-1)}
+        type="button"
+      >
+        Previous URL
+      </button>
+      <button
+        onClick={() => navigate(1)}
+        type="button"
+      >
+        Next URL
+      </button>
+    </>
+  );
+}
+
+function setup(search = '', description = 'A careful investigator', showHistory = false) {
   const first: SuspectCardData = {
     id: 'us-001',
     name: { en: 'Alice', pt: 'Alice' },
@@ -128,6 +150,7 @@ function setup(search = '', description = 'A careful investigator') {
       <App>
         <MemoryRouter initialEntries={[`/${search}`]}>
           <SuspectsListing {...props} />
+          {showHistory && <FilterUrlHistory />}
         </MemoryRouter>
       </App>
     </ConfigProvider>,
@@ -163,6 +186,50 @@ it.each(['', '?activeFeature=glasses&activeTag=clever'])(
     }
   },
 );
+
+it('restores URL filters after remounts and browser navigation and clears only filter parameters', async () => {
+  const filters = {
+    match: 'any',
+    rules: [
+      { id: 'saved', field: 'name.en', operator: 'equals', value: 'Alice' },
+      { id: 'draft', operator: 'missing', value: '' },
+    ],
+  };
+  const params = new URLSearchParams({ variant: 'zt', sortBy: 'name.en', filters: JSON.stringify(filters) });
+  const { unmount, suspectsQuery, suspectsExtendedInfoQuery } = setup(`?${params}`, undefined, true);
+  expect(screen.getByText('Showing 1 of 2 suspects')).toBeTruthy();
+  expect(screen.queryByText('Artwork us-002')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }));
+  expect(
+    screen.getByRole('combobox', { name: 'Filter matching' }).closest('.ant-select')?.textContent,
+  ).toContain('Match any');
+  expect(screen.getAllByRole('button', { name: /^Remove filter/ })).toHaveLength(2);
+  fireEvent.change(screen.getByLabelText('Filter value 1'), { target: { value: 'Bob & João' } });
+  expect(screen.getByText('Showing 0 of 2 suspects')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Previous URL' }));
+  await waitFor(() => expect(screen.getByText('Artwork us-001')).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: 'Next URL' }));
+  await waitFor(() => expect(screen.getByText('Showing 0 of 2 suspects')).toBeTruthy());
+  const savedQuery = screen.getByLabelText('Listing URL').textContent;
+  expect(savedQuery).toBeTruthy();
+  expect(suspectsQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
+  unmount();
+  setup(`?${savedQuery}`, undefined, true);
+  expect(screen.getByText('Showing 0 of 2 suspects')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }));
+  expect(screen.getByLabelText('Filter value 1').getAttribute('value')).toBe('Bob & João');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(screen.getByText('2 total suspects')).toBeTruthy();
+  expect(screen.getByLabelText('Listing URL').textContent).toBe('variant=zt&sortBy=name.en');
+});
+
+it('warns and removes malformed URL filters without removing other settings', () => {
+  setup('?variant=zt&filters=not-json', undefined, true);
+  expect(screen.getByText('2 total suspects')).toBeTruthy();
+  expect(screen.getByText(/Invalid suspect filters in the URL were reset/)).toBeTruthy();
+  expect(screen.getByLabelText('Listing URL').textContent).toBe('variant=zt');
+});
 
 it('filters hidden fields in cards and the table without losing the open drawer or editing data', async () => {
   const { user, suspectsQuery, suspectsExtendedInfoQuery } = setup();

@@ -53,7 +53,12 @@ import {
 import { SuspectDrawer } from './SuspectDrawer';
 import { SuspectImageCard } from './SuspectImageCard';
 import { SuspectsDisplaySettings, useSuspectsDisplayFields } from './SuspectsDisplaySettings';
-import { applySuspectFilters, type SuspectFilters, SuspectsListingFilters } from './SuspectsListingFilters';
+import {
+  applySuspectFilters,
+  parseSuspectFilters,
+  type SuspectFilters,
+  SuspectsListingFilters,
+} from './SuspectsListingFilters';
 import { useInferFieldsFromTestimonies } from './useInferFieldsFromTestimonies';
 
 type SuspectsListingProps = {
@@ -72,7 +77,36 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
   const { token } = theme.useToken();
   const lastInvalidCount = useRef<string | null>(null);
   const [view, setView] = useState('cards');
-  const [filters, setFilters] = useState<SuspectFilters>({ match: 'all', rules: [] });
+  const rawFilters = queryParams.get('filters');
+  const parsedFilters = useMemo(() => {
+    try {
+      return { value: parseSuspectFilters(rawFilters), error: null };
+    } catch (error) {
+      return {
+        value: parseSuspectFilters(null),
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }, [rawFilters]);
+  const filters = parsedFilters.value;
+  const lastInvalidFilters = useRef<string | null>(null);
+  useEffect(() => {
+    if (!parsedFilters.error) {
+      lastInvalidFilters.current = null;
+      return;
+    }
+    if (lastInvalidFilters.current !== rawFilters) {
+      lastInvalidFilters.current = rawFilters;
+      void message.warning(`Invalid suspect filters in the URL were reset. ${parsedFilters.error}`);
+    }
+    addParam('filters', undefined, undefined, { replace: true });
+  }, [addParam, message, parsedFilters.error, rawFilters]);
+  const setFilters = (value: SuspectFilters) => {
+    addParam(
+      'filters',
+      value.match === 'all' && value.rules.length === 0 ? undefined : JSON.stringify(value),
+    );
+  };
   const { visibleFields, updateFields } = useSuspectsDisplayFields();
   const { template, updateTemplate } = useSuspectCopyMessage();
   const showCopy = visibleFields.includes('copy');
