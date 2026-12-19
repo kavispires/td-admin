@@ -1,6 +1,19 @@
+import { makeSuspect } from '@components/Daily/utils/games/daily-builders.test-utils';
 import { describe, expect, it } from 'vitest';
 import type { TestimonyAnswersValues } from './hooks/useTestimoniesResource';
-import normalizeValues from './utils';
+import normalizeValues, { filterTestimonySuspects } from './utils';
+
+describe('filterTestimonySuspects', () => {
+  it('includes adult and other decks while excluding other decks', () => {
+    const suspects = {
+      adult: { ...makeSuspect('adult'), deck: 'adult' },
+      other: { ...makeSuspect('other'), deck: 'other' },
+      kid: { ...makeSuspect('kid'), deck: 'kid' },
+    };
+
+    expect(Object.keys(filterTestimonySuspects(suspects))).toEqual(['adult', 'other']);
+  });
+});
 
 describe('normalizeValues', () => {
   it('should keep 32 and -32 untouched, one entry per occurrence', () => {

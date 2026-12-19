@@ -13,7 +13,7 @@ import { Checkbox, Flex, Input, Space, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
 import { prepareTestimoniesForDownload } from './prepareTestimoniesForDownload';
 import { TestimonyDrawer } from './TestimonyDrawer';
-import { countAnswersAbsoluteTotal, filterAdultSuspects } from './utils';
+import { countAnswersAbsoluteTotal, filterTestimonySuspects } from './utils';
 
 export type TestimoniesFiltersProps = ReturnType<typeof useTestimoniesResource>;
 
@@ -33,14 +33,16 @@ export function TestimoniesFilters({
   const [wipeIds, setWipeIds] = useState<string[]>([]);
   const [wipeConfirmed, setWipeConfirmed] = useState(false);
 
-  // Filter to only include adult suspects in testimonies
-  const filteredSuspects = useMemo(() => filterAdultSuspects(suspects), [suspects]);
+  // Filter to include only eligible decks in testimonies
+  const filteredSuspects = useMemo(() => filterTestimonySuspects(suspects), [suspects]);
 
   const counts = useMemo(() => {
     let absoluteTotal = 0;
     const suspectCounts: Record<string, number> = {};
     Object.values(data).forEach((suspectEntry) => {
       Object.keys(suspectEntry).forEach((suspectId) => {
+        if (!filteredSuspects[suspectId]) return;
+
         if (suspectEntry[suspectId]) {
           if (!suspectCounts[suspectId]) {
             suspectCounts[suspectId] = 0;

@@ -14,7 +14,7 @@ import { Button, Flex, Input, Segmented, Table, type TableProps, Tooltip, Typogr
 import { orderBy, sample } from 'lodash';
 import { useMemo, useState } from 'react';
 import { SuspectAnswersExpandedRow } from './SuspectAnswersExpandedRow';
-import { filterAdultSuspects } from './utils';
+import { filterTestimonySuspects } from './utils';
 
 export type TestimoniesContentProps = ReturnType<typeof useTestimoniesResource>;
 
@@ -47,14 +47,14 @@ export function SuspectAnswersTable({
     }, {});
   }, [data]);
 
-  // Filter to only include adult suspects in testimonies
-  const onlyAdults = useMemo(() => filterAdultSuspects(suspects), [suspects]);
+  // Filter to include only eligible decks in testimonies
+  const testimonySuspects = useMemo(() => filterTestimonySuspects(suspects), [suspects]);
 
   const entries: SuspectRow[] = useMemo(() => {
     // id, id (picture), name, answers, reliable answers
 
     const ordered = orderBy(
-      Object.values(onlyAdults).map((s) => ({ ...s, answers: answersPerSuspect[s.id] })),
+      Object.values(testimonySuspects).map((s) => ({ ...s, answers: answersPerSuspect[s.id] })),
       (entry) => Number(entry.id.split('-')[1]),
       'asc',
     );
@@ -69,7 +69,7 @@ export function SuspectAnswersTable({
         item.name.en.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.id.toLowerCase().includes(searchQuery.toLowerCase()),
     );
-  }, [onlyAdults, answersPerSuspect, searchQuery]);
+  }, [testimonySuspects, answersPerSuspect, searchQuery]);
 
   const paginationProps = useTablePagination({
     total: entries.length,
@@ -185,7 +185,7 @@ export function SuspectAnswersTable({
         <Tooltip title="Select random suspect">
           <Button
             icon={<CloudSyncOutlined />}
-            onClick={() => setSearchQuery(sample(Object.keys(onlyAdults)) ?? '')}
+            onClick={() => setSearchQuery(sample(Object.keys(testimonySuspects)) ?? '')}
           />
         </Tooltip>
       </Flex>

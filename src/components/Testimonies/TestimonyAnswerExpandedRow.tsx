@@ -9,7 +9,7 @@ import clsx from 'clsx';
 import { capitalize, cloneDeep, keyBy, orderBy } from 'lodash';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { PopoverStrongAnswers } from './PopoverStrongAnswers';
-import { calculateSuspectAnswersData, filterAdultSuspects } from './utils';
+import { calculateSuspectAnswersData, filterTestimonySuspects } from './utils';
 
 type TestimonyAnswerExpandedRowProps = {
   testimonyId: string;
@@ -32,8 +32,8 @@ export function TestimonyAnswerExpandedRow({
   const onlyMissingValues = is('onlyMissingValues');
   const sortSuspectsBy = queryParams.get('sortSuspectsBy') ?? 'answers';
 
-  // Filter to only include adult suspects in testimonies
-  const filteredSuspects = useMemo(() => filterAdultSuspects(suspects), [suspects]);
+  // Filter to include only eligible decks in testimonies
+  const filteredSuspects = useMemo(() => filterTestimonySuspects(suspects), [suspects]);
 
   const list = useMemo(() => {
     let res = Object.keys(filteredSuspects).map((suspectCardId) => {

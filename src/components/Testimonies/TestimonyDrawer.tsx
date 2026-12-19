@@ -18,7 +18,7 @@ import { cloneDeep, keyBy, sample, sampleSize } from 'lodash';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSwipeable } from 'react-swipeable';
 import { useEffectOnce, useStateWithHistory, useWindowSize } from 'react-use';
-import { countAnswersAbsoluteTotal, filterAdultSuspects } from './utils';
+import { countAnswersAbsoluteTotal, filterTestimonySuspects } from './utils';
 
 export type TestimoniesContentProps = ReturnType<typeof useTestimoniesResource>;
 
@@ -83,9 +83,9 @@ function SingleDrawerContent({ suspects, questions, answers, addEntryToUpdate }:
   });
 
   const getRandom = () => {
-    const adultSuspects = filterAdultSuspects(suspects);
+    const eligibleSuspects = filterTestimonySuspects(suspects);
     setState({
-      suspectId: sample(Object.keys(adultSuspects)) || null,
+      suspectId: sample(Object.keys(eligibleSuspects)) || null,
       testimonyId: sample(Object.keys(questions)) || null,
     });
   };
@@ -204,11 +204,11 @@ function GroupDrawerContent({ suspects, questions, answers, addEntryToUpdate }: 
 
     if (!currentTestimonyId) return;
 
-    const adultSuspects = filterAdultSuspects(suspects);
+    const eligibleSuspects = filterTestimonySuspects(suspects);
     const evaluatedForQuestion = evaluatedSuspectsRef.current[currentTestimonyId] || new Set();
 
     const suspectsSet = sampleSize(
-      Object.keys(adultSuspects).filter((suspectId) => {
+      Object.keys(eligibleSuspects).filter((suspectId) => {
         // Skip if already evaluated for this question in this session
         if (evaluatedForQuestion.has(suspectId)) {
           return false;

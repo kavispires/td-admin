@@ -23,7 +23,7 @@ import {
 import { orderBy, sample } from 'lodash';
 import { useMemo, useState } from 'react';
 import { TestimonyAnswerExpandedRow } from './TestimonyAnswerExpandedRow';
-import { calculateSuspectAnswersData, filterAdultSuspects } from './utils';
+import { calculateSuspectAnswersData, filterTestimonySuspects } from './utils';
 
 export type TestimoniesContentProps = ReturnType<typeof useTestimoniesResource>;
 
@@ -41,7 +41,7 @@ export function TestimoniesTable({
   const { queryParams, addParam } = useQueryParams();
   const [searchQuery, setSearchQuery] = useState('');
   const crossReferencesQuery = useTestimonyCrossReferences();
-  const availableSuspectIds = useMemo(() => Object.keys(filterAdultSuspects(suspects)), [suspects]);
+  const availableSuspectIds = useMemo(() => Object.keys(filterTestimonySuspects(suspects)), [suspects]);
   const totalSuspects = availableSuspectIds.length;
 
   const entriesRowData = useMemo(() => {
@@ -147,7 +147,7 @@ export function TestimoniesTable({
         const range = answerCountRange.maximum - answerCountRange.minimum;
         const bluePercentage = range > 0 ? ((answersCount - answerCountRange.minimum) / range) * 100 : 50;
         return (
-          <Tooltip title="Adult suspects with a sum of absolute answer values of at least 4 have enough answers. Incomplete is Incomplete+ plus Incomplete− from batch selection: only positive or only negative answers totaling below 4. Unanswered and mixed-polarity entries are excluded from Incomplete.">
+          <Tooltip title="Adult and other deck suspects with a sum of absolute answer values of at least 4 have enough answers. Incomplete is Incomplete+ plus Incomplete− from batch selection: only positive or only negative answers totaling below 4. Unanswered and mixed-polarity entries are excluded from Incomplete.">
             <Flex vertical>
               <Typography.Text>
                 {answersCount}{' '}

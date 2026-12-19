@@ -104,7 +104,7 @@ function expectGradient(
   expect(tag?.style.color).toBe(expected.color);
 }
 
-it('shows enough and incomplete adult-suspect counts with a percentage only for enough answers', () => {
+it('shows enough and incomplete eligible-suspect counts with a percentage only for enough answers', () => {
   const props = makeProps();
   render(<TestimoniesTable {...props} />, { wrapper: Wrapper });
   const cell = screen.getByRole('cell', { name: '2 67%Incomplete: 0' });
@@ -134,7 +134,7 @@ it('updates coverage when answers or the available suspects change without repla
   expect(props.addEntryToUpdate).not.toHaveBeenCalled();
 });
 
-it('shows an undefined coverage percentage honestly when no adult suspects are available', () => {
+it('shows an undefined coverage percentage honestly when no eligible suspects are available', () => {
   render(
     <TestimoniesTable
       {...makeProps()}

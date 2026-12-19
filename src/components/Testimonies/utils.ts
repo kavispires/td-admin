@@ -255,12 +255,15 @@ export const countAnswersAbsoluteTotal = (values: TestimonyAnswersValues[]): num
 };
 
 /**
- * Filters suspects to include only those from the adult deck.
- * Only adult suspects should participate in testimonies per business rules.
+ * Filters suspects to include only those from the adult and other decks.
  *
  * @param suspects - Dictionary of suspects to filter
- * @returns Dictionary containing only suspects with deck === 'adult'
+ * @returns Dictionary containing only adult and other deck suspects
  */
-export const filterAdultSuspects = (suspects: Dictionary<SuspectCardData>): Dictionary<SuspectCardData> => {
-  return Object.fromEntries(Object.entries(suspects).filter(([_, suspect]) => suspect.deck === 'adult'));
+export const filterTestimonySuspects = (
+  suspects: Dictionary<SuspectCardData>,
+): Dictionary<SuspectCardData> => {
+  return Object.fromEntries(
+    Object.entries(suspects).filter(([, suspect]) => suspect.deck === 'adult' || suspect.deck === 'other'),
+  );
 };
