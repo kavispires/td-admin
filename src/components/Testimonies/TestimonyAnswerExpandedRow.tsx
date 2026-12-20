@@ -3,11 +3,24 @@ import { SuspectImageCard } from '@components/Suspects/SuspectImageCard';
 import type { TestimonyAnswers } from '@components/Testimonies/hooks/useTestimoniesResource';
 import { useCardWidth } from '@hooks/useCardWidth';
 import { useQueryParams } from '@hooks/useQueryParams';
-import type { SuspectCardData } from '@types';
-import { Button, Checkbox, Divider, Flex, FloatButton, Popconfirm, Space, Switch, Typography } from 'antd';
+import { useTDResource } from '@hooks/useTDResource';
+import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
+import { RESOURCES_NAMES } from '@utils/resources-list';
+import {
+  Button,
+  Checkbox,
+  Divider,
+  Flex,
+  FloatButton,
+  Popconfirm,
+  Select,
+  Space,
+  Switch,
+  Typography,
+} from 'antd';
 import clsx from 'clsx';
-import { capitalize, cloneDeep, keyBy, orderBy } from 'lodash';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { capitalize, cloneDeep, orderBy } from 'lodash';
+import { type ReactNode, useMemo, useState } from 'react';
 import { PopoverStrongAnswers } from './PopoverStrongAnswers';
 import { calculateSuspectAnswersData, filterTestimonySuspects } from './utils';
 
@@ -187,65 +200,35 @@ function BatchOptions({
   children,
 }: BatchOptionsProps) {
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  const [activeTags, setActiveTags] = useState<string[]>([]);
   const { addParam, removeParam, is } = useQueryParams({ sortSuspectsBy: 'answers' });
   const isBatchEnabled = is('enableBatch');
+  const extendedInfo = useTDResource<SuspectExtendedInfoData>(RESOURCES_NAMES.SUSPECTS_EXTENDED_INFO, {
+    enabled: isBatchEnabled,
+  });
+  const tagOptions = useMemo(() => {
+    const tags = new Set(activeTags);
+    for (const { suspectCardId } of list) {
+      for (const tag of extendedInfo.data[suspectCardId]?.tags ?? []) {
+        tags.add(tag);
+      }
+    }
+    return [...tags].sort((a, b) => a.localeCompare(b)).map((tag) => ({ value: tag, label: tag }));
+  }, [activeTags, extendedInfo.data, list]);
 
-  const updateActiveFilter = (filter: string) => {
-    setActiveFilters((prev) =>
-      prev.includes(filter) ? prev.filter((f) => f !== filter) : [...prev, filter],
-    );
+  const clearSelection = () => {
+    setActiveFilters([]);
+    setActiveTags([]);
+    setSelection([]);
   };
 
-  const listDict = useMemo(() => {
-    return keyBy(list, 'suspectCardId');
-  }, [list]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: ok
-  useEffect(() => {
-    if (activeFilters.length === 0 && selection.length > 0) {
+  const selectMatches = (filters: string[], tags: string[], fromSelection: boolean) => {
+    if (!filters.length && !tags.length) {
       setSelection([]);
       return;
     }
-    if (!activeFilters.length) {
-      return;
-    }
 
-    const source =
-      selection.length > 0
-        ? selection
-        : Object.values(listDict)
-            .filter((e) => {
-              return !e.complete && !e.values.includes(4) && !e.values.includes(-4);
-            })
-            .map((e) => e.suspectCardId);
-
-    // Special filter for suspects with no values
-    if (activeFilters.includes('empty')) {
-      const emptySelection = Object.values(listDict)
-        .filter((e) => e.values.length === 0)
-        .map((e) => e.suspectCardId);
-      setSelection(emptySelection);
-      return;
-    }
-
-    if (activeFilters.includes('incompletePos')) {
-      const onlyIncompletePosSelection = Object.values(listDict)
-        .filter((e) => !e.complete && e.yesCount < 4 && e.yesCount > 0 && e.noCount === 0)
-        .map((e) => e.suspectCardId);
-      setSelection(onlyIncompletePosSelection);
-      return;
-    }
-
-    if (activeFilters.includes('incompleteNeg')) {
-      const onlyIncompleteNegSelection = Object.values(listDict)
-        .filter((e) => !e.complete && e.noCount < 4 && e.noCount > 0 && e.yesCount === 0)
-        .map((e) => e.suspectCardId);
-      setSelection(onlyIncompleteNegSelection);
-      return;
-    }
-
-    // Run filters
-    const filteredSelection = source.filter((suspectId) => {
+    const matchesDemographics = (suspectId: string) => {
       const suspect = suspects[suspectId];
       const searchString = [suspect.gender, suspect.race, suspect.build, suspect.height];
       if (suspect.age === '18-21') {
@@ -269,11 +252,39 @@ function BatchOptions({
         searchString.push('senior');
       }
 
-      return activeFilters.every((filter) => searchString.includes(filter));
+      return filters.every((filter) => searchString.includes(filter));
+    };
+
+    const selectedIds = fromSelection && selection.length ? new Set(selection) : undefined;
+    const candidates = list.filter((entry) => {
+      if (filters.includes('empty')) return entry.values.length === 0;
+      if (filters.includes('incompletePos')) {
+        return !entry.complete && entry.yesCount < 4 && entry.yesCount > 0 && entry.noCount === 0;
+      }
+      if (filters.includes('incompleteNeg')) {
+        return !entry.complete && entry.noCount < 4 && entry.noCount > 0 && entry.yesCount === 0;
+      }
+      const { suspectCardId } = entry;
+      const eligible = selectedIds
+        ? selectedIds.has(suspectCardId)
+        : !entry.complete && !entry.values.includes(4) && !entry.values.includes(-4);
+      return eligible && matchesDemographics(suspectCardId);
     });
 
-    setSelection(filteredSelection);
-  }, [activeFilters]);
+    setSelection(
+      candidates
+        .map(({ suspectCardId }) => suspectCardId)
+        .filter((id) => tags.every((tag) => extendedInfo.data[id]?.tags?.includes(tag))),
+    );
+  };
+
+  const updateActiveFilter = (filter: string) => {
+    const next = activeFilters.includes(filter)
+      ? activeFilters.filter((value) => value !== filter)
+      : [...activeFilters, filter];
+    setActiveFilters(next);
+    selectMatches(next, activeTags, !activeTags.length);
+  };
 
   const onApplyBatch = (value: number) => {
     // Apply the batch update to the selected suspects
@@ -282,7 +293,7 @@ function BatchOptions({
       newAnswers[suspectId] = [...(newAnswers[suspectId] || []), value as 4 | -4];
     });
     addEntryToUpdate(testimonyId, newAnswers);
-    setActiveFilters([]);
+    clearSelection();
   };
 
   const options = (
@@ -406,13 +417,29 @@ function BatchOptions({
           updateActiveFilter={updateActiveFilter}
         />
       </Flex>
+      <Select
+        allowClear
+        aria-label="Select suspects by tags"
+        disabled={!extendedInfo.isSuccess}
+        loading={extendedInfo.isFetching}
+        mode="multiple"
+        onChange={(tags: string[]) => {
+          setActiveTags(tags);
+          selectMatches(activeFilters, tags, false);
+        }}
+        options={tagOptions}
+        placeholder={extendedInfo.isError ? 'Could not load suspect tags' : 'Search tags (match all)'}
+        size="small"
+        style={{ minWidth: 210 }}
+        value={activeTags}
+      />
       <Flex
         align="center"
         gap={6}
       >
         <Button
           danger
-          onClick={() => setActiveFilters([])}
+          onClick={clearSelection}
           size="small"
         >
           Clear
@@ -454,6 +481,7 @@ function BatchOptions({
         className="mb-4"
         gap={6}
         justify="space-between"
+        wrap
       >
         <Flex vertical>
           <Flex
@@ -500,6 +528,7 @@ function BatchOptions({
             className="mb-4"
             gap={6}
             justify="space-between"
+            wrap
           >
             {options}
           </Flex>
@@ -524,7 +553,7 @@ function BatchOptions({
           />
           <FloatButton
             icon={<ExpandOutlined />}
-            onClick={() => setActiveFilters([])}
+            onClick={clearSelection}
             tooltip={{ title: 'Clear selection', placement: 'left' }}
           />
           <FloatButton.BackTop visibilityHeight={0} />
@@ -545,13 +574,12 @@ type FilterEntryProps = {
 function FilterEntry({ filter, activeFilters, updateActiveFilter, end, label }: FilterEntryProps) {
   return (
     <>
-      <span>
-        <Checkbox
-          checked={activeFilters.includes(filter)}
-          onClick={() => updateActiveFilter(filter)}
-        />{' '}
+      <Checkbox
+        checked={activeFilters.includes(filter)}
+        onChange={() => updateActiveFilter(filter)}
+      >
         {label ?? capitalize(filter)}
-      </span>
+      </Checkbox>
       {!end && <Divider orientation="vertical" />}
     </>
   );
