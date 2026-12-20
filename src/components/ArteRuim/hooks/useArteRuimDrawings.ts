@@ -76,14 +76,17 @@ export function useLoadFirestoreDrawings(enabled: boolean, queryLanguage: Langua
   return useQueries({ queries });
 }
 
+/** Reads the timestamp from legacy keys or from indexed keys that include an artist ID. */
 function extractCreatedAt(key: string): number {
-  const parts = key.split(/::|:;|;;/); // Split by either '::' or ':;'
-  const createdAtPart = parts[1];
-  const createdAt = Number(createdAtPart);
-  if (Number.isNaN(createdAt)) {
-    console.log('🔆 Invalid createdAt', key, createdAt);
+  const parts = key.split(/::|:;|;;/);
+  const legacyTimestamp = parts.length === 2 ? /^\d+$/.exec(parts[1])?.[0] : undefined;
+  const artistTimestamp = parts.length === 3 && parts[1] ? /^(\d+)(?:-\d+)?$/.exec(parts[2])?.[1] : undefined;
+  const createdAt = Number(legacyTimestamp ?? artistTimestamp);
+  if (Number.isSafeInteger(createdAt)) {
+    return createdAt;
   }
-  return Number.isNaN(createdAt) ? 1619161200000 : createdAt;
+  console.log('🔆 Invalid createdAt', key, createdAt);
+  return 1619161200000;
 }
 
 export function useDrawingsResourceData(enabled: boolean, language: string) {
