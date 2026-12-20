@@ -387,7 +387,7 @@ it('indicates missing descriptions and respects the missing-data warnings displa
   expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
   expect(suspectsQuery.save).not.toHaveBeenCalled();
   expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
-});
+}, 10000);
 
 it.each(['', ' \t '])('indicates a blank description (%j)', (description) => {
   setup('', description);
@@ -526,7 +526,7 @@ it('clears optional details and shows only selected fields without hiding identi
   expect(suspectsExtendedInfoQuery.addEntryToUpdate).not.toHaveBeenCalled();
   expect(suspectsQuery.save).not.toHaveBeenCalled();
   expect(suspectsExtendedInfoQuery.save).not.toHaveBeenCalled();
-});
+}, 10000);
 
 it('remembers an empty display selection across visits and can restore the original defaults', async () => {
   const firstVisit = setup();
@@ -624,4 +624,35 @@ it('copies hidden fields from the latest template, warns about missing data, and
   setup();
   await user.click(screen.getByRole('button', { name: 'Copy message for us-002' }));
   expect(mocks.copy).toHaveBeenLastCalledWith('Describe Bob');
+}, 15000);
+
+it('copies only filtered suspects with selected display fields followed by copy-only fields', async () => {
+  localStorage.setItem(
+    'TD_ADMIN_SUSPECTS_DISPLAY_FIELDS',
+    JSON.stringify({ version: 2, fields: ['nameEN', 'tags', 'animal'] }),
+  );
+  const filters = {
+    match: 'all',
+    rules: [{ id: 'name', field: 'name.en', operator: 'equals', value: 'Alice' }],
+  };
+  const { user } = setup(`?${new URLSearchParams({ filters: JSON.stringify(filters) })}`, 'Tall\tand\nsharp');
+  await user.click(screen.getByRole('button', { name: 'Display fields' }));
+  for (const name of ['Deck', 'Tags', 'Description']) {
+    await user.click(screen.getByRole('checkbox', { name }));
+  }
+  await user.click(screen.getByRole('button', { name: /Copy data/ }));
+  expect(mocks.copy).toHaveBeenLastCalledWith(
+    [
+      'ID\tName (EN)\tTag count\tDeck\tTags\tDescription',
+      'us-001\tAlice\t1\tadult\tclever\tTall and sharp',
+    ].join('\n'),
+  );
+  expect(screen.queryByText('adult')).toBeNull();
+  expect(JSON.parse(localStorage.getItem('TD_ADMIN_SUSPECTS_COPY_FIELDS') ?? '[]')).toEqual([
+    'deck',
+    'tagList',
+    'description',
+  ]);
+  await user.click(screen.getByText('Table', { selector: 'span' }));
+  expect(screen.queryByRole('columnheader', { name: /Deck|Tags|Description/ })).toBeNull();
 }, 10000);

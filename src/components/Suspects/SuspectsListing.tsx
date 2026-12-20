@@ -4,6 +4,7 @@ import {
   CodeOutlined,
   ColumnHeightOutlined,
   ColumnWidthOutlined,
+  CopyOutlined,
   EditFilled,
   FileExclamationOutlined,
   FileTextOutlined,
@@ -15,6 +16,7 @@ import {
 } from '@ant-design/icons';
 import { TransparentButton } from '@components/Common';
 import { useCardWidth } from '@hooks/useCardWidth';
+import { useCopyToClipboardFunction } from '@hooks/useCopyToClipboardFunction';
 import { useQueryParams } from '@hooks/useQueryParams';
 import type { UseResourceFirestoreDataReturnType } from '@hooks/useResourceFirestoreData';
 import type { SuspectCardData, SuspectExtendedInfoData } from '@types';
@@ -44,6 +46,7 @@ import { createSuspectExtendedInfo } from './createSuspectExtendedInfo';
 import { ActiveExtendedTagSwitch, ExtendedTagsFilterBar } from './ExtendedTagsFilterBar';
 import { ActiveFeatureSwitch, FeaturesFilterBar } from './FeaturesFilterBar';
 import { FEATURES_BY_GROUP } from './options';
+import { prepareSuspectsForClipboard } from './prepareSuspectsForClipboard';
 import { SuspectLabelTransformEditorModal } from './SuspectCard';
 import {
   SuspectCopyMessageButton,
@@ -52,7 +55,11 @@ import {
 } from './SuspectCopyMessage';
 import { SuspectDrawer } from './SuspectDrawer';
 import { SuspectImageCard } from './SuspectImageCard';
-import { SuspectsDisplaySettings, useSuspectsDisplayFields } from './SuspectsDisplaySettings';
+import {
+  SuspectsDisplaySettings,
+  useSuspectsCopyOnlyFields,
+  useSuspectsDisplayFields,
+} from './SuspectsDisplaySettings';
 import {
   applySuspectFilters,
   parseSuspectFilters,
@@ -108,7 +115,9 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
     );
   };
   const { visibleFields, updateFields } = useSuspectsDisplayFields();
+  const { copyOnlyFields, updateCopyOnlyFields } = useSuspectsCopyOnlyFields();
   const { template, updateTemplate } = useSuspectCopyMessage();
+  const copyToClipboard = useCopyToClipboardFunction();
   const showCopy = visibleFields.includes('copy');
   const showEdit = visibleFields.includes('edit');
   const showWarnings = visibleFields.includes('warnings');
@@ -411,15 +420,34 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
               : `${suspectsList.length} total suspects`}
           </Typography.Text>
         </div>
-        <Segmented
-          aria-label="Listing view"
-          onChange={(value) => setView(value)}
-          options={[
-            { value: 'cards', label: 'Cards', icon: <AppstoreOutlined /> },
-            { value: 'table', label: 'Table', icon: <BarsOutlined /> },
-          ]}
-          value={view}
-        />
+        <Flex
+          align="center"
+          gap={8}
+          wrap
+        >
+          <Tooltip title="Copy the filtered suspects with the selected display and copy-only fields as spreadsheet rows">
+            <Button
+              disabled={!filteredSuspects.length}
+              icon={<CopyOutlined />}
+              onClick={() =>
+                copyToClipboard(
+                  prepareSuspectsForClipboard(filteredSuspects, extendedInfo, visibleFields, copyOnlyFields),
+                )
+              }
+            >
+              Copy data
+            </Button>
+          </Tooltip>
+          <Segmented
+            aria-label="Listing view"
+            onChange={(value) => setView(value)}
+            options={[
+              { value: 'cards', label: 'Cards', icon: <AppstoreOutlined /> },
+              { value: 'table', label: 'Table', icon: <BarsOutlined /> },
+            ]}
+            value={view}
+          />
+        </Flex>
       </Flex>
 
       <SuspectsListingFilters
@@ -430,7 +458,9 @@ export function SuspectsListing({ suspectsQuery, suspectsExtendedInfoQuery }: Su
       />
 
       <SuspectsDisplaySettings
+        copyOnlyFields={copyOnlyFields}
         onChange={updateFields}
+        onCopyOnlyFieldsChange={updateCopyOnlyFields}
         visibleFields={visibleFields}
       />
 
