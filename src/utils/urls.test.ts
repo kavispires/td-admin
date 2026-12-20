@@ -18,17 +18,32 @@ describe('asset URL construction', () => {
 });
 
 describe('Firestore console URL construction', () => {
+  it('links Daily history to the default Firestore database', () => {
+    expect(
+      buildFirestoreConsoleUrl(
+        {
+          consoleUrl: 'https://console.firebase.google.com/u/0/project',
+          projectId: 'game-session',
+          databasePath: 'firestore/data/',
+        },
+        'diario/history',
+      ),
+    ).toBe(
+      'https://console.firebase.google.com/u/0/project/game-session/firestore/databases/-default-/data/~2Fdiario~2Fhistory',
+    );
+  });
+
   it('preserves segment encoding and console separators', () => {
     expect(
       buildFirestoreConsoleUrl(
         {
           consoleUrl: 'https://console.invalid/',
           projectId: '/project/',
-          databasePath: '/firestore/data/',
+          databasePath: '/firestore/databases/custom-db/data/',
         },
         '/tdr/a b/#?/',
       ),
-    ).toBe('https://console.invalid/project/firestore/data~2Ftdr~2Fa%20b~2F%23%3F');
+    ).toBe('https://console.invalid/project/firestore/databases/custom-db/data/~2Ftdr~2Fa%20b~2F%23%3F');
     expect(encodeFirestorePath('')).toBe('');
   });
 

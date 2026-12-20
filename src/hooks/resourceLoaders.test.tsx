@@ -243,6 +243,8 @@ describe('loader-specific interfaces', () => {
     act(() => rerender());
     expect(result.current.assets.getUrl).toBe(getUrl);
     expect(result.current.console.getConsoleUrl).toBe(getConsoleUrl);
-    expect(getConsoleUrl('tdr/items')).toBe('https://console.invalid/project/firestore/data~2Ftdr~2Fitems');
+    expect(getConsoleUrl('tdr/items')).toBe(
+      'https://console.invalid/project/firestore/databases/-default-/data/~2Ftdr~2Fitems',
+    );
   });
 });

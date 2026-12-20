@@ -4,15 +4,17 @@ import { compareAppVersions, getMinAppVersionError, normalizeMinAppVersion } fro
 
 /**
  * Keeps a possibly invalid input draft separate from the version used in bundles.
- * An undefined minimum denotes a provisional default awaiting saved history.
+ * The minimum comes from saved history, not the current draft or browser cache.
  */
 export type MinAppVersionState = {
   /** Editable draft, including incomplete input. */
   value: string;
   /** Last accepted version included in generated documents. */
   version: string;
-  /** Newest known saved or explicitly accepted version; cannot be downgraded. */
+  /** Latest version from the saved batch. */
   minimum?: string;
+  /** Whether the user has edited the input since opening Population. */
+  isEdited?: boolean;
   /** Read/write failures or malformed local preferences to surface in the UI. */
   storageWarning?: string;
 };
@@ -33,40 +35,37 @@ export function readMinAppVersionState(): MinAppVersionState {
   return {
     value: version ?? DEFAULT_MIN_APP_VERSION,
     version: version ?? DEFAULT_MIN_APP_VERSION,
-    minimum: version,
     storageWarning,
   };
 }
 
-/** Accepts valid, non-decreasing edits while retaining invalid drafts for feedback. */
+/** Accepts versions at or above the saved minimum, retaining invalid drafts for feedback. */
 export function changeMinAppVersion(state: MinAppVersionState, value: string): MinAppVersionState {
   const version = normalizeMinAppVersion(value);
   if (!version || getMinAppVersionError(value, state.minimum)) {
-    return { ...state, value };
+    return { ...state, value, isEdited: true };
   }
-  return { ...state, value: version, version, minimum: version };
+  return { ...state, value: version, version, isEdited: true };
 }
 
 /**
- * Resolves the provisional default against loaded history and only advances
- * established minima. Invalid drafts remain visible and continue blocking Save.
+ * Uses saved history as the validation floor and the initial value.
+ * If the user has already started typing, preserve their draft.
  */
 export function reconcileMinAppVersion(
   state: MinAppVersionState,
   historyVersion?: string,
 ): MinAppVersionState {
-  const version =
-    !state.minimum || (historyVersion && compareAppVersions(historyVersion, state.minimum) > 0)
-      ? (historyVersion ?? DEFAULT_MIN_APP_VERSION)
-      : state.minimum;
-  if (state.minimum === version) {
+  if (!historyVersion || historyVersion === state.minimum) {
     return state;
   }
-  const invalidDraft = getMinAppVersionError(state.value, state.minimum);
-  return { ...state, value: invalidDraft ? state.value : version, version, minimum: version };
+
+  const version =
+    state.isEdited && compareAppVersions(state.version, historyVersion) >= 0 ? state.version : historyVersion;
+  return { ...state, value: state.isEdited ? state.value : version, version, minimum: historyVersion };
 }
 
-/** Persists an accepted version, returning a visible warning instead of hiding I/O failures. */
+/** Caches a saved version, returning a visible warning instead of hiding I/O failures. */
 export function persistMinAppVersion(version: string): string | undefined {
   try {
     localStorage.setItem(MIN_APP_VERSION_STORAGE_KEY, version);
@@ -77,7 +76,7 @@ export function persistMinAppVersion(version: string): string | undefined {
 }
 
 /**
- * Owns Population's draft and monotonically increasing accepted version.
+ * Owns Population's draft and validates it against the last saved version.
  * History is supplied by the existing generator query rather than a new query.
  */
 export function useDailyMinAppVersion() {

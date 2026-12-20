@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_MIN_APP_VERSION, MIN_APP_VERSION_STORAGE_KEY } from '../utils/constants';
+import { DEFAULT_MIN_APP_VERSION } from '../utils/constants';
 import { getMinAppVersionError } from '../utils/minAppVersion';
 import {
   changeMinAppVersion,
@@ -24,6 +24,14 @@ afterEach(() => {
 });
 
 describe('minimum app version state', () => {
+  it('accepts 2.1.0 when editing 2.0.47 through an intermediate 2.1.47', () => {
+    const state = reconcileMinAppVersion(readMinAppVersionState(), '2.0.47');
+    const intermediate = changeMinAppVersion(state, '2.1.47');
+    const edited = changeMinAppVersion(intermediate, '2.1.0');
+    expect(getMinAppVersionError(edited.value, edited.minimum)).toBeUndefined();
+    expect(edited.version).toBe('2.1.0');
+  });
+
   it('uses the default provisionally without writing it over pending history', () => {
     const state = readMinAppVersionState();
     expect(state.version).toBe(DEFAULT_MIN_APP_VERSION);
@@ -36,31 +44,30 @@ describe('minimum app version state', () => {
     expect(reconcileMinAppVersion(state).version).toBe(DEFAULT_MIN_APP_VERSION);
   });
 
-  it('initializes from localStorage and promotes only newer history versions', () => {
-    storage.getItem.mockReturnValue('2.0.40');
+  it('uses the browser cache provisionally and replaces a stale higher version with saved history', () => {
+    storage.getItem.mockReturnValue('2.1.47');
     const state = readMinAppVersionState();
-    expect(state.value).toBe('2.0.40');
-    expect(reconcileMinAppVersion(state, '2.0.35')).toBe(state);
-    expect(reconcileMinAppVersion(state, '2.0.40')).toBe(state);
-    expect(reconcileMinAppVersion(state, '2.0.100')).toMatchObject({
-      value: '2.0.100',
-      version: '2.0.100',
-      minimum: '2.0.100',
+    expect(state.value).toBe('2.1.47');
+    expect(state.minimum).toBeUndefined();
+    expect(reconcileMinAppVersion(state, '2.0.47')).toMatchObject({
+      value: '2.0.47',
+      version: '2.0.47',
+      minimum: '2.0.47',
     });
   });
 
-  it('accepts higher valid edits for persistence and rejects subsequent downgrades', () => {
+  it('rejects versions below saved history without promoting unsaved drafts', () => {
     const hydrated = reconcileMinAppVersion(readMinAppVersionState(), '2.0.40');
     const accepted = changeMinAppVersion(hydrated, ' 2.0.45 ');
     expect(accepted.value).toBe('2.0.45');
-    expect(persistMinAppVersion(accepted.version)).toBeUndefined();
-    expect(storage.setItem).toHaveBeenCalledWith(MIN_APP_VERSION_STORAGE_KEY, '2.0.45');
+    expect(accepted.minimum).toBe('2.0.40');
 
-    const downgrade = changeMinAppVersion(accepted, '2.0.41');
-    expect(downgrade.value).toBe('2.0.41');
+    const downgrade = changeMinAppVersion(accepted, '2.0.39');
+    expect(downgrade.value).toBe('2.0.39');
     expect(downgrade.version).toBe('2.0.45');
-    expect(getMinAppVersionError(downgrade.value, downgrade.minimum)).toContain('cannot be lower');
-    expect(reconcileMinAppVersion(accepted, '2.0.42')).toBe(accepted);
+    expect(getMinAppVersionError(downgrade.value, downgrade.minimum)).toContain(
+      'cannot be lower than 2.0.40',
+    );
   });
 
   it('keeps invalid drafts visible through history promotion until corrected', () => {
@@ -76,14 +83,17 @@ describe('minimum app version state', () => {
 
   it('does not replace accepted user edits with older history during hydration', () => {
     const edited = changeMinAppVersion(readMinAppVersionState(), '3.0.0');
-    expect(reconcileMinAppVersion(edited, '2.0.50')).toBe(edited);
+    expect(reconcileMinAppVersion(edited, '2.0.50')).toMatchObject({
+      value: '3.0.0',
+      version: '3.0.0',
+      minimum: '2.0.50',
+    });
   });
 
   it('surfaces invalid preferences and storage failures instead of hiding them', () => {
     storage.getItem.mockReturnValue('bad');
     expect(readMinAppVersionState()).toMatchObject({
       version: DEFAULT_MIN_APP_VERSION,
-      minimum: undefined,
       storageWarning: expect.stringContaining('invalid'),
     });
     storage.getItem.mockImplementation(() => {

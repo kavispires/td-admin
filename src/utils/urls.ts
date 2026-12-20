@@ -40,10 +40,11 @@ export function encodeFirestorePath(documentPath: string): string {
 }
 
 export function buildFirestoreConsoleUrl(config: ConsoleConfiguration, documentPath = ''): string {
-  const base = joinUrl([
+  const databasePath = required(config.databasePath, 'Firestore console path').replace(/^\/+|\/+$/g, '');
+  return joinUrl([
     required(config.consoleUrl, 'Firestore console URL'),
     required(config.projectId, 'Firebase project ID'),
-    required(config.databasePath, 'Firestore console path'),
+    databasePath === 'firestore/data' ? 'firestore/databases/-default-/data' : databasePath,
+    encodeFirestorePath(documentPath),
   ]);
-  return `${base}${encodeFirestorePath(documentPath)}`;
 }
