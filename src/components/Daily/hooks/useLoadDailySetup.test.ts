@@ -40,7 +40,7 @@ const epocasEntry: DailyEpocasEntry = {
   number: 1,
   type: 'epocas',
   setId: 'history-year-events-pt',
-  events: [{ year: 1900, event: 'Historical event' }],
+  events: [{ year: 1900, event: 'Historical event', category: 'mundo' }],
 };
 const panicoEntry: DailyPanicoEntry = {
   id,

@@ -11,12 +11,24 @@ const SET_ID = 'history-year-events-pt';
 const MIN_YEAR_GAP = 5;
 const MAX_PER_CATEGORY = 2;
 
-/** An undated event description paired with its secret year. */
+/**
+ * A single historical event in an Épocas challenge: an undated sentence
+ * paired with its secret year.
+ */
 export type DailyEpocasEvent = {
-  /** The event's real year. Negative values represent BCE years. */
+  /**
+   * The event's real year. Negative values represent BC/BCE years.
+   */
   year: number;
-  /** The event description shown to the player. */
+  /**
+   * The event's description, shown to the player without its year.
+   */
   event: string;
+  /**
+   * Portuguese label for the event's theme (e.g. "ciência"), shown for
+   * flavor only; absent when the backend doesn't provide one.
+   */
+  category: string;
 };
 
 /** A daily Épocas challenge payload. */
@@ -89,7 +101,7 @@ export function buildDailyEpocasGames(
   for (let i = 0; i < batchSize; i++) {
     const id = getNextDay(latestDate);
     const weekday = getDayOfTheWeek(id);
-    const count = weekday === 3 || weekday === 4 ? 7 : 5;
+    const count = weekday === 3 || weekday === 4 ? 5 : 4;
     const events = selectEvents(shuffle(years), count);
 
     if (!events) {
@@ -157,7 +169,7 @@ function selectEvents(years: DailyHistoryYearEventsData[], count: number): Daily
         const used = categoryCounts.get(category) ?? 0;
         if (used >= MAX_PER_CATEGORY || triedCategories.has(category)) continue;
         triedCategories.add(category);
-        selected.push({ year, event: text });
+        selected.push({ year, event: text, category });
         categoryCounts.set(category, used + 1);
         if (search(next)) return true;
         selected.pop();

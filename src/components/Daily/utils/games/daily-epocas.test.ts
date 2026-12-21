@@ -32,7 +32,7 @@ describe('buildDailyEpocasGames', () => {
 
     expect(errors).toEqual([]);
     expectBatch(entries, dates, history, 'epocas');
-    expect(Object.values(entries).map(({ events }) => events.length)).toEqual([5, 5, 7, 7, 5, 5, 5]);
+    expect(Object.values(entries).map(({ events }) => events.length)).toEqual([4, 4, 5, 5, 4, 4, 4]);
     for (const { events, setId } of Object.values(entries)) {
       expect(setId).toBe('history-year-events-pt');
       const years = events.map(({ year }) => year);
@@ -42,11 +42,9 @@ describe('buildDailyEpocasGames', () => {
       expect(sorted.slice(1).every((year, index) => year - sorted[index] >= 5)).toBe(true);
 
       const counts: Dictionary<number> = {};
-      for (const { year, event } of events) {
-        const source = dataset[year].events.find(({ text }) => text === event);
-        expect(source).toBeDefined();
-        if (!source) throw new Error('Generated event is absent from its source year.');
-        counts[source.category] = (counts[source.category] ?? 0) + 1;
+      for (const { year, event, category } of events) {
+        expect(dataset[year].events).toContainEqual({ text: event, category });
+        counts[category] = (counts[category] ?? 0) + 1;
       }
       expect(Object.values(counts).every((count) => count <= 2)).toBe(true);
     }
@@ -57,12 +55,12 @@ describe('buildDailyEpocasGames', () => {
   it('stops at the first unsatisfiable date without advancing history past it', () => {
     const history = makeHistory({ latestDate: '2026-12-28' });
     const limited = Object.fromEntries(
-      records.map(({ year, events }) => [year, { year, events: events.slice(0, 3) }]),
+      records.map(({ year, events }) => [year, { year, events: events.slice(0, 2) }]),
     );
     const result = buildDailyEpocasGames(3, history, limited);
 
     expectBatch(result.entries, ['2026-12-29'], history, 'epocas');
-    expect(result.errors).toEqual([expect.stringContaining('Could not select 7 events for 2026-12-30')]);
+    expect(result.errors).toEqual([expect.stringContaining('Could not select 5 events for 2026-12-30')]);
     expect(result.historyUpdate).toMatchObject({
       latestDate: '2026-12-29',
       latestNumber: history.latestNumber + 1,
