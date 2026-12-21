@@ -8,6 +8,7 @@ import { Button, Flex, Input, InputNumber, Select, Space, Tag, Typography } from
 import { addDays, differenceInDays, format, isValid, parseISO } from 'date-fns';
 import { deleteDoc, doc } from 'firebase/firestore';
 import { useMemo, useState } from 'react';
+import { DailyArchiveExport } from './DailyArchiveExport';
 
 type ArchivedGameEntry = NonNullable<
   | DailyEntry['challenges'][keyof DailyEntry['challenges']]
@@ -72,6 +73,7 @@ export function DailyDataArchive() {
   return (
     <div>
       <Typography.Title level={2}>Data Archive</Typography.Title>
+      <DailyArchiveExport />
 
       <Flex
         align="center"
