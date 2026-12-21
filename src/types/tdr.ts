@@ -1,6 +1,6 @@
 // ==========================================
 // TDR TYPES
-// Version: 2.3.12
+// Version: 2.3.13
 // ==========================================
 
 // ==========================================
@@ -1219,6 +1219,10 @@ export interface DailyHistoryYearEventsData {
    * The list of historical events for the year with their respective categories and descriptions.
    */
   events: {
+    /**
+     * A short headline (1-5 words) summarizing the historical event.
+     */
+    headline: string;
     /**
      * The text describing the historical event.
      */

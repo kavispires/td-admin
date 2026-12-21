@@ -9,14 +9,18 @@ vi.mock('lodash', async (original) => (await import('./daily-builders.test-utils
 const categories = ['brasil', 'esportes', 'mundo', 'pop'] as const;
 const records: DailyHistoryYearEventsData[] = [-10, -5, 1, 2, 6, 11, 16, 21, 22].map((year) => ({
   year,
-  events: categories.map((category) => ({ category, text: `${category} event ${year}` })),
+  events: categories.map((category) => ({
+    category,
+    headline: `${category} headline ${year}`,
+    text: `${category} event ${year}`,
+  })),
 }));
 const dataset = Object.fromEntries(records.map((record) => [record.year, record]));
 
 beforeEach(() => resetRandomness());
 
 describe('buildDailyEpocasGames', () => {
-  it('builds a full week with the correct counts, year gaps, event categories, and shuffled order', () => {
+  it('builds a full week with the correct counts, year gaps, categories, headlines, and shuffled order', () => {
     const history = makeHistory({ latestDate: '2026-12-27' });
     const dates = [
       '2026-12-28',
@@ -42,8 +46,8 @@ describe('buildDailyEpocasGames', () => {
       expect(sorted.slice(1).every((year, index) => year - sorted[index] >= 5)).toBe(true);
 
       const counts: Dictionary<number> = {};
-      for (const { year, event, category } of events) {
-        expect(dataset[year].events).toContainEqual({ text: event, category });
+      for (const { year, event, category, headline } of events) {
+        expect(dataset[year].events).toContainEqual({ text: event, category, headline });
         counts[category] = (counts[category] ?? 0) + 1;
       }
       expect(Object.values(counts).every((count) => count <= 2)).toBe(true);

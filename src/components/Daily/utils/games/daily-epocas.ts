@@ -29,6 +29,10 @@ export type DailyEpocasEvent = {
    * flavor only; absent when the backend doesn't provide one.
    */
   category: string;
+  /**
+   * The event's headline, a simplified title for the event
+   */
+  headline: string;
 };
 
 /** A daily Épocas challenge payload. */
@@ -165,11 +169,11 @@ function selectEvents(years: DailyHistoryYearEventsData[], count: number): Daily
         .slice(i + 1)
         .filter((candidate) => Math.abs(candidate.year - year) >= MIN_YEAR_GAP);
       const triedCategories = new Set<Category>();
-      for (const { text, category } of shuffle(events)) {
+      for (const { text, category, headline } of shuffle(events)) {
         const used = categoryCounts.get(category) ?? 0;
         if (used >= MAX_PER_CATEGORY || triedCategories.has(category)) continue;
         triedCategories.add(category);
-        selected.push({ year, event: text, category });
+        selected.push({ year, event: text, category, headline });
         categoryCounts.set(category, used + 1);
         if (search(next)) return true;
         selected.pop();
