@@ -1,0 +1,1 @@
+import{S as e,l as t,w as n}from"./Layout-DjyOXwSL.js";import{t as r}from"./useMutation-kNZxtToj.js";function i(r,i,a){return console.log(`%cUpdating ${r}/${i} from firebase`,`color: #f00`),e(n(t,`${r}/${i}`),a)}function a(e,t,n={}){return r({...n,mutationFn:n=>i(e,t,n)})}export{a as n,i as t};
